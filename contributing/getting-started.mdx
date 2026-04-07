@@ -1,0 +1,90 @@
+---
+title: "Contributing to Leaf"
+description: "How to set up your development environment and submit contributions to the Leaf Minecraft server software."
+---
+
+Leaf welcomes contributions. The team is generally lenient with submitted pull requests, but following these guidelines will help the review process go smoothly.
+
+## Requirements
+
+You will need the following tools installed, available through most package managers (`apt` on Debian/Ubuntu, `homebrew` on macOS/Linux):
+
+- `git`
+- A **Java 21 JDK** — [Adoptium](https://adoptium.net/) provides builds for most operating systems.
+
+<Note>
+Leaf requires JDK 21 to build, but Gradle's [Toolchains](https://docs.gradle.org/current/userguide/toolchains.html) feature means you only need JRE 11 or later installed. Gradle will automatically provision JDK 21 for compilation if it cannot find an existing install.
+</Note>
+
+<Tip>
+**Windows users:** WSL 2 is strongly recommended for performance. Patching and building can be significantly slower on native Windows. Follow Microsoft's [WSL installation guide](https://docs.microsoft.com/en-us/windows/wsl/install) to set it up, then install the required tools with `sudo apt-get install git` and a JDK package.
+
+Do not work inside the `/mnt/` directory in WSL. Clone the repository into the WSL filesystem directly and [access it from Windows Explorer](https://docs.microsoft.com/en-us/windows/wsl/filesystems#view-your-current-directory-in-windows-file-explorer) when needed.
+</Tip>
+
+### Docker
+
+If you prefer a containerized environment, you can use Adoptium's [`eclipse-temurin`](https://hub.docker.com/_/eclipse-temurin/) image:
+
+```bash
+docker run -it -v "$(pwd)":/data --rm eclipse-temurin:21.0.3_9-jdk bash
+```
+
+## Use a personal fork, not an organization
+
+<Warning>
+Do not open pull requests from a repository owned by a GitHub organization.
+</Warning>
+
+Leaf will routinely modify your PR — quick rebases, minor formatting fixes, and similar adjustments. This is faster for everyone than going back and forth. However, GitHub prevents maintainers from pushing to PRs opened from organization-owned repositories, which forces a manual merge and causes the PR to be closed rather than shown as merged.
+
+To keep the history clean, always fork from your personal GitHub account. See [this GitHub issue](https://github.com/isaacs/github/issues/1681) for the underlying limitation.
+
+## Setting up your fork
+
+<Steps>
+  <Step title="Fork the repository">
+    Fork [Leaf on GitHub](https://github.com/Winds-Studio/Leaf) to your personal account.
+  </Step>
+  <Step title="Clone your fork">
+    ```bash
+    git clone https://github.com/<your-username>/Leaf.git
+    cd Leaf
+    ```
+  </Step>
+  <Step title="Apply all patches">
+    Run the following command to apply all upstream and Leaf patches. On Windows, replace `./` with `.\` for all `gradlew` commands.
+
+    ```bash
+    ./gradlew applyAllPatches
+    ```
+  </Step>
+  <Step title="Navigate to the correct module">
+    Make your changes inside the appropriate directory:
+
+    - **`Leaf-Server`** — changes to server behavior (modifications to Gale/Paper)
+    - **`Leaf-API`** — changes to the public API (modifications to gale-api/Paper-API)
+  </Step>
+</Steps>
+
+## Building
+
+**Distribution JAR** (Mojmap Paperclip JAR for running a server):
+
+```bash
+./gradlew applyAllPatches && ./gradlew createMojmapPaperclipJar
+```
+
+**Publish API for local plugin testing:**
+
+```bash
+./gradlew publishToMavenLocal
+```
+
+After publishing, add `mavenLocal()` as a repository in your plugin's build script. Gradle checks repositories in declaration order, so place `mavenLocal()` above any remote Leaf repository. Remove it when you are done testing — see the [Gradle docs](https://docs.gradle.org/current/userguide/declaring_repositories.html#sec:case-for-maven-local) for why leaving it in permanently is discouraged.
+
+## PR policy
+
+Changes must be justified. You should be able to explain why a change belongs in Leaf and account for the ongoing maintenance cost it introduces. Remember that every change affects all servers running Leaf, not only your own.
+
+The team will fix minor formatting issues before merging, but sticking to the [code style guide](/contributing/code-style) from the start makes review faster.

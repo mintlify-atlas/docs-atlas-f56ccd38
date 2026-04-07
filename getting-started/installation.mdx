@@ -1,0 +1,124 @@
+---
+title: "Installation"
+description: "Download and run a Leaf 1.21.11 server from scratch."
+---
+
+## Requirements
+
+- **Java 21 or newer.** Leaf is compiled with Java 21 and will not start on older runtimes. [Adoptium](https://adoptium.net/) provides free builds for all major platforms.
+- **At least 2 GB of RAM** allocated to the JVM for a small server; 6–10 GB for a typical survival server with many players.
+- A 64-bit operating system (Linux recommended for production).
+
+<Tip>
+  Running Leaf on Linux with a modern kernel (5.15+) gives the best performance. Windows is supported but adds overhead from I/O and scheduling differences.
+</Tip>
+
+## Installation steps
+
+<Steps>
+  <Step title="Download the Leaf JAR">
+    Get the latest build from one of these sources:
+
+    - **Official website:** [leafmc.one/download](https://www.leafmc.one/download)
+    - **GitHub Releases:** [github.com/Winds-Studio/Leaf/releases](https://github.com/Winds-Studio/Leaf/releases)
+
+    The file is named `leaf-<version>-paperclip.jar` or similar. Download it to a dedicated server directory, for example `/srv/minecraft/`.
+  </Step>
+
+  <Step title="Place the JAR in your server directory">
+    Create a clean directory for the server and move the JAR into it:
+
+    ```bash
+    mkdir -p /srv/minecraft
+    mv leaf-*.jar /srv/minecraft/leaf.jar
+    ```
+
+    If you are migrating from an existing server, copy your existing `worlds/`, `plugins/`, and configuration files into this directory before proceeding. See [Migrating to Leaf](/getting-started/migration) for details.
+  </Step>
+
+  <Step title="Create a start script">
+    Create a startup script in the server directory. The example below uses Aikar's recommended JVM flags for Paper-based servers:
+
+    ```bash
+    #!/usr/bin/env bash
+    java \
+      -Xms4G \
+      -Xmx4G \
+      -XX:+UseG1GC \
+      -XX:+ParallelRefProcEnabled \
+      -XX:MaxGCPauseMillis=200 \
+      -XX:+UnlockExperimentalVMOptions \
+      -XX:+DisableExplicitGC \
+      -XX:+AlwaysPreTouch \
+      -XX:G1NewSizePercent=30 \
+      -XX:G1MaxNewSizePercent=40 \
+      -XX:G1HeapRegionSize=8M \
+      -XX:G1ReservePercent=20 \
+      -XX:G1HeapWastePercent=5 \
+      -XX:G1MixedGCCountTarget=4 \
+      -XX:InitiatingHeapOccupancyPercent=15 \
+      -XX:G1MixedGCLiveThresholdPercent=90 \
+      -XX:G1RSetUpdatingPauseTimePercent=5 \
+      -XX:SurvivorRatio=32 \
+      -XX:+PerfDisableSharedMem \
+      -XX:MaxTenuringThreshold=1 \
+      -Dusing.aikars.flags=https://mcflags.emc.gs \
+      -Daikars.new.flags=true \
+      -jar leaf.jar \
+      --nogui
+    ```
+
+    Adjust `-Xms` and `-Xmx` to match the RAM available on your machine. Keep both values equal to avoid heap resizing at runtime.
+
+    Make the script executable:
+
+    ```bash
+    chmod +x start.sh
+    ```
+  </Step>
+
+  <Step title="Accept the EULA and start the server">
+    Run the server once to generate the EULA file:
+
+    ```bash
+    ./start.sh
+    ```
+
+    The server will exit immediately and create `eula.txt`. Open it and set `eula=true`, then start the server again:
+
+    ```bash
+    ./start.sh
+    ```
+
+    On first run Leaf generates its default configuration files, including `config/leaf-global.yml` and `config/gale-global.yml`, in addition to the standard Paper and Spigot files.
+  </Step>
+</Steps>
+
+## Generated configuration files
+
+After the first successful start you will find these Leaf-specific files:
+
+| File | Purpose |
+| --- | --- |
+| `config/leaf-global.yml` | Global Leaf settings: async features, entity tracker, linear format, Sentry DSN, etc. |
+| `config/gale-global.yml` | Settings inherited from the Gale upstream patches. |
+| `config/paper-global.yml` | Standard Paper global configuration (unchanged from Paper). |
+
+<Note>
+  The existing Paper and Spigot configuration files (`bukkit.yml`, `spigot.yml`, `paper-world-defaults.yml`) are preserved as-is. Leaf does not remove or rename them.
+</Note>
+
+## Verifying the installation
+
+Once the server reaches the `Done!` line in the console, connect with a 1.21.x client. You can confirm Leaf is running with the `/version` command:
+
+```text
+> version
+This server is running Leaf version git-Leaf-<build> (MC: 1.21.11)
+```
+
+## Next steps
+
+- [Migrating from another server software](/getting-started/migration)
+- Configure performance options in `config/leaf-global.yml`
+- Enable the linear region file format for reduced disk usage (see the configuration reference)

@@ -1,0 +1,139 @@
+---
+title: "Async Systems"
+description: "Move expensive server work off the main thread with Leaf's suite of async and parallel systems."
+---
+
+Leaf provides several systems that move expensive calculations off the main server thread. Each is independently configurable in `config/leaf-global.yml` under the `async` section.
+
+<Warning>
+  Features marked **Experimental** have known edge cases or reduced compatibility guarantees. Always test on a staging server before enabling them in production, and keep backups.
+</Warning>
+
+## Async Pathfinding
+
+Mob pathfinding runs on a dedicated thread pool instead of the main thread. Only the path-finding algorithm itself is offloaded — entity movement and goal evaluation still run on the main thread.
+
+```yaml
+# config/leaf-global.yml
+async:
+  async-pathfinding:
+    enabled: false
+    max-threads: 0          # 0 = availableProcessors / 4 (minimum 1)
+    keepalive: 60           # Seconds to keep idle threads alive
+    queue-size: 0           # 0 = max-threads * 256
+    reject-policy: FLUSH_ALL
+```
+
+### reject-policy
+
+When the pathfinding queue is full and a new task arrives, one of two policies applies:
+
+| Policy | Behaviour |
+|---|---|
+| `FLUSH_ALL` | All queued tasks are drained to the main thread immediately. |
+| `CALLER_RUNS` | Only the newly submitted task runs on the main thread. |
+
+<Tip>
+  On machines with 12 or more logical CPUs and a queue-size below 512, `FLUSH_ALL` is selected as the automatic default because it distributes the backlog more evenly.
+</Tip>
+
+## Async Mob Spawning
+
+Offloads the expensive per-player mob-cap calculations that gate natural mob spawning. The actual entity spawn call still happens on the main thread; only the eligibility computation is moved off it.
+
+```yaml
+# config/leaf-global.yml
+async:
+  async-mob-spawning:
+    enabled: true
+```
+
+<Note>
+  Paper's `per-player-mob-spawns` must be set to `true` for async mob spawning to have any effect. With many entities, this can improve performance by up to 15%.
+</Note>
+
+## Async Chunk Sending
+
+Chunk packet preparation and dispatch are moved off the main thread. This reduces main-thread stalls when many players are simultaneously loading new chunks.
+
+```yaml
+# config/leaf-global.yml
+async:
+  async-chunk-send:
+    enabled: false
+```
+
+## Async Player Data Saving
+
+Player data (inventories, positions, statistics) is written to disk on a background thread instead of blocking the main thread at save time.
+
+```yaml
+# config/leaf-global.yml
+async:
+  async-playerdata-save:
+    enabled: false
+```
+
+## Async Entity Tracker
+
+<Warning>
+  **Experimental.** Entity tracking runs across multiple threads. This can significantly improve performance in areas with large numbers of entities packed into a small space, but may cause issues in untested scenarios.
+</Warning>
+
+```yaml
+# config/leaf-global.yml
+async:
+  async-entity-tracker:
+    enabled: false
+    threads: 0   # 0 = min(availableProcessors, 4), minimum 1
+```
+
+When enabled, Leaf logs the thread count at startup:
+
+```
+[Leaf] Using 4 threads for Async Entity Tracker
+```
+
+## Parallel World Ticking
+
+<Warning>
+  **Experimental.** Worlds tick concurrently across a configurable thread pool. This can improve throughput on servers running many worlds on multi-core hardware, but introduces synchronization complexity.
+</Warning>
+
+Ported from **SparklyPaper**, this feature dispatches each world's tick to a worker thread pool, allowing multiple worlds to tick simultaneously.
+
+```yaml
+# config/leaf-global.yml
+async:
+  parallel-world-ticking:
+    enabled: false
+    threads: 8                          # Worker thread count (0 defaults to 8)
+    async-unsafe-read-handling: DISABLED
+    log-container-creation-stacktraces: false
+    disable-hard-throw: false
+```
+
+### async-unsafe-read-handling
+
+Controls what happens when world state is read from a non-owning thread:
+
+| Value | Behaviour |
+|---|---|
+| `DISABLED` | No special handling; reads proceed normally. |
+| `STRICT` | Throw an exception on detected cross-thread reads. |
+| `BUFFERED` | Buffer reads and replay them on the owning thread. |
+
+<Note>
+  The deprecated `run-async-tasks-sync` option has been removed. Use `async-unsafe-read-handling: BUFFERED` instead.
+</Note>
+
+## Summary
+
+| System | Config Key | Default | Experimental |
+|---|---|---|---|
+| Async Pathfinding | `async.async-pathfinding.enabled` | `false` | No |
+| Async Mob Spawning | `async.async-mob-spawning.enabled` | `true` | No |
+| Async Chunk Sending | `async.async-chunk-send.enabled` | `false` | No |
+| Async Player Data Save | `async.async-playerdata-save.enabled` | `false` | No |
+| Async Entity Tracker | `async.async-entity-tracker.enabled` | `false` | **Yes** |
+| Parallel World Ticking | `async.parallel-world-ticking.enabled` | `false` | **Yes** |

@@ -1,0 +1,171 @@
+---
+title: "Performance Optimizations"
+description: "An overview of the low-level and high-level optimizations Leaf applies on top of Paper."
+---
+
+Leaf inherits performance work from **Gale**, **Pufferfish**, **Purpur**, **KeYi**, **Mirai**, **SparklyPaper**, and its own original patches. The sections below cover what Leaf does, how each optimization works, and where it is configured.
+
+## Network & Packet Optimizations
+
+<CardGroup cols={2}>
+  <Card title="Pre-compute VarLong Sizes" icon="ruler">
+    VarLong byte widths are computed once at startup instead of on every encode, removing repeated branching from hot packet paths.
+  </Card>
+  <Card title="Optimize VarInt / VarLong Write" icon="bolt">
+    Packet buffer writes for variable-length integers use a tighter code path, reducing per-packet CPU overhead.
+  </Card>
+  <Card title="Reduce Array Allocations" icon="layer-group">
+    Temporary byte arrays that were created on every packet are reused or replaced with stack-allocated equivalents, decreasing GC pressure.
+  </Card>
+  <Card title="Optimize Non-Flush Packet Sending" icon="paper-plane">
+    Uses Netty's `lazyExecute` instead of `execute` when scheduling non-flushed packet writes, avoiding an expensive thread wake-up on each call. Disabled by default; **incompatible with ProtocolLib**.
+  </Card>
+</CardGroup>
+
+```yaml
+# config/leaf-global.yml
+network:
+  OptimizeNonFlushPacketSending: false  # Incompatible with ProtocolLib
+```
+
+## Entity & World Optimizations
+
+<CardGroup cols={2}>
+  <Card title="Dynamic Activation of Brain (DAB)" icon="brain">
+    Reduces how often distant or inactive entity AI (pathfinding, sensors, behaviors) is ticked. Entities further from any player tick progressively less often.
+  </Card>
+  <Card title="Skip AI for Non-Aware Mobs" icon="eye-slash">
+    Mobs that have no awareness of nearby players or targets have their AI loop skipped entirely for that tick.
+  </Card>
+  <Card title="Cache CraftEntityType minecraftToBukkit" icon="database">
+    The expensive `CraftEntityType#minecraftToBukkit` conversion result is cached after the first call per entity type, cutting redundant lookups.
+  </Card>
+  <Card title="Optimize ReferenceList" icon="list">
+    The internal `ReferenceList` used by entity tracking is replaced with a more efficient implementation.
+  </Card>
+</CardGroup>
+
+### Dynamic Activation of Brain (DAB)
+
+DAB is ported from **Pufferfish**. Entities beyond `start-distance` blocks from any player have their brain ticked at a reduced frequency that scales with distance, up to `max-tick-freq` ticks between updates.
+
+```yaml
+# config/leaf-global.yml
+performance:
+  dab:
+    enabled: false
+    start-distance: 12          # Blocks from player before DAB applies
+    max-tick-freq: 20           # Max ticks between brain updates (20 = 1 s)
+    activation-dist-mod: 8      # Distance-to-frequency exponent
+    dont-enable-if-in-water: false
+    blacklisted-entities:
+      - villager
+      - axolotl
+      - hoglin
+      - zombified_piglin
+      - goat
+```
+
+<Tip>
+  Villagers and a handful of other mobs are blacklisted by default because they can exhibit subtle behavior bugs when their brain is throttled.
+</Tip>
+
+## Chunk & Biome Optimizations
+
+<CardGroup cols={2}>
+  <Card title="Cache Chunk Key" icon="key">
+    The long integer key used to look up chunks in hash maps is cached on each `ChunkPos`, avoiding repeated bit-manipulation on every chunk access.
+  </Card>
+  <Card title="Cache getBiome" icon="tree">
+    Biome lookups — which involve registry access — are cached per block position for mob spawning and advancement checks.
+  </Card>
+  <Card title="Optimize Block Entities" icon="cube">
+    Block entity ticking is restructured to skip unnecessary work when the block entity has not changed.
+  </Card>
+  <Card title="Paw Optimization" icon="paw">
+    Reduces redundant work during mob pathfinding node evaluation.
+  </Card>
+</CardGroup>
+
+```yaml
+# config/leaf-global.yml
+performance:
+  cache-biome:
+    enabled: false
+    mob-spawning: false
+    advancements: false
+
+  optimize-block-entities: true
+```
+
+## Server & Collection Optimizations
+
+<CardGroup cols={2}>
+  <Card title="Replace World Map with Optimized Collection" icon="map">
+    The `CraftBukkit` UUID-to-world map is replaced with a faster collection to speed up world lookups.
+  </Card>
+  <Card title="Faster CraftServer getWorlds" icon="globe">
+    `CraftServer#getWorlds()` avoids rebuilding a full list on each call by keeping a pre-built view.
+  </Card>
+  <Card title="Skip Event if No Listeners" icon="filter">
+    Events with zero registered handlers are short-circuited before entering the event bus, removing overhead from high-frequency events nobody is listening to.
+  </Card>
+  <Card title="Optimize canSee Checks" icon="eye">
+    Backported from **SparklyPaper**: visibility checks between players are cached, avoiding repeated linear scans of the hidden-players set.
+  </Card>
+</CardGroup>
+
+## Virtual Thread Support
+
+Leaf targets Java 21 and can route several executor pools onto **virtual threads** (Project Loom). Virtual threads are cheap to create and block, so they suit I/O-bound tasks well without consuming platform threads.
+
+| Config Key | Default | Purpose |
+|---|---|---|
+| `performance.use-virtual-thread-for-async-scheduler` | `false` | `CraftAsyncScheduler` thread pool |
+| `performance.use-virtual-thread-for-async-chat-executor` | `true` | Async chat processing |
+| `performance.use-virtual-thread-for-profile-executor` | `false` | Profile lookup executor |
+| `performance.use-virtual-thread-for-user-authenticator` | `true` | Player authentication |
+
+```yaml
+# config/leaf-global.yml
+performance:
+  use-virtual-thread-for-async-scheduler: false
+  use-virtual-thread-for-async-chat-executor: true
+  use-virtual-thread-for-profile-executor: false
+  use-virtual-thread-for-user-authenticator: true
+```
+
+<Note>
+  Virtual thread support requires Java 21 or newer. Leaf ships with Java 21 as its minimum runtime requirement.
+</Note>
+
+## Additional Optimizations
+
+<CardGroup cols={2}>
+  <Card title="SIMD Support" icon="microchip">
+    Enables SIMD (Single Instruction, Multiple Data) intrinsics where the JVM and hardware allow, accelerating bulk data operations such as chunk serialization.
+  </Card>
+  <Card title="Faster Random Generator" icon="dice">
+    Optionally replaces Java's default random source with a Xoroshiro128++ PRNG for significantly faster random number generation. Requires JVM support.
+  </Card>
+  <Card title="Optimize Despawn" icon="trash">
+    Despawn distance checks are restructured to exit early, reducing per-entity cost during the natural despawn pass.
+  </Card>
+  <Card title="Throttle Natural Mob Spawning" icon="clock">
+    Limits how often the full mob-cap calculation runs when it consistently has no work to do, reducing idle overhead.
+  </Card>
+</CardGroup>
+
+```yaml
+# config/leaf-global.yml
+performance:
+  faster-random-generator:
+    enabled: false
+    enable-for-worldgen: false        # WARNING: changes world generation output
+    warn-for-slime-chunk: true
+    use-legacy-random-for-slime-chunk: false
+```
+
+<Warning>
+  Enabling `enable-for-worldgen` permanently changes which chunks are slime chunks. Enable `use-legacy-random-for-slime-chunk` if your server has existing slime farms.
+</Warning>

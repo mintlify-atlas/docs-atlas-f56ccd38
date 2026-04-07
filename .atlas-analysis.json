@@ -1,0 +1,102 @@
+{
+  "projectType": "general",
+  "projectName": "Leaf",
+  "projectDescription": "A high-performance Minecraft Paper fork that balances performance, vanilla behavior, and stability through async optimizations and extensive configuration.",
+  "theme": "palm",
+  "primaryColor": "#5ab57b",
+  "lightColor": "#afd8c5",
+  "darkColor": "#1f925b",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "getting-started/installation",
+              "getting-started/migration"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/async",
+              "configuration/performance",
+              "configuration/gameplay",
+              "configuration/network",
+              "configuration/misc"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/performance-optimizations",
+              "features/async-systems",
+              "features/mod-protocol",
+              "features/sentry-integration",
+              "features/linear-region-format"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "administration/commands",
+              "administration/monitoring",
+              "administration/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developer Guide",
+        "groups": [
+          {
+            "group": "Plugin Development",
+            "pages": [
+              "developer/api-overview",
+              "developer/dependency-setup",
+              "developer/leaf-api",
+              "developer/events"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "contributing/getting-started",
+              "contributing/patch-workflow",
+              "contributing/code-style"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Async pathfinding, mob spawning, and entity tracking for reduced main thread load",
+    "Multithreaded entity tracker for improved entity performance",
+    "Parallel world ticking to utilize multiple CPU cores",
+    "Linear region file format to reduce disk space usage",
+    "Sentry integration for detailed server error tracking",
+    "Mod protocol support (ViaVersion, Geyser, etc.)",
+    "Fully compatible with Spigot and Paper plugins",
+    "Configurable per-feature via leaf-global.yml",
+    "Virtual thread support for async scheduler and chat executor",
+    "Dynamic activation of brain (DAB) optimization for inactive entities"
+  ],
+  "publicApiSurface": [
+    "org.dreeam.leaf.event.BlockExplosionHitEvent",
+    "cn.dreeam.leaf:leaf-api:1.21.11-R0.1-SNAPSHOT (Maven/Gradle dependency)",
+    "/leaf reload - hot-reload Leaf configuration",
+    "/leaf version - display version info",
+    "/leaf mspt - display milliseconds per tick",
+    "leaf-global.yml - global configuration file",
+    "leaf-world-defaults.yml - per-world configuration defaults",
+    "async.async-pathfinding configuration module",
+    "async.async-mob-spawning configuration module",
+    "async.multithreaded-tracker configuration module",
+    "async.parallel-world-ticking configuration module"
+  ]
+}

@@ -1,0 +1,89 @@
+---
+title: "Mod Protocol Support"
+description: "Enable server-side support for Fabric and Forge mod networking protocols directly in leaf-global.yml."
+---
+
+Leaf includes built-in support for several mod networking protocols. These allow client-side Fabric or Forge mods to exchange custom data with the server without requiring a server-side mod runtime. Each protocol is toggled individually in `config/leaf-global.yml` under `network.protocol-support`.
+
+<Note>
+  Protocol support does not require installing Fabric or Forge on the server. The handshake and packet handling are implemented directly in Leaf and behave like any other plugin-provided feature.
+</Note>
+
+## Supported Protocols
+
+<CardGroup cols={2}>
+  <Card title="Jade" icon="gem">
+    Enables server-side data provider for the [Jade](https://modrinth.com/mod/jade) HUD mod, allowing it to display block and entity information sourced from the server.
+  </Card>
+  <Card title="AppleSkin" icon="apple-whole">
+    Syncs saturation and exhaustion values to clients running [AppleSkin](https://modrinth.com/mod/appleskin), providing accurate hunger HUD data.
+  </Card>
+  <Card title="AsteorBar" icon="bars-progress">
+    Supports the [AsteorBar](https://modrinth.com/mod/asteor-bar) mod protocol for extended status bar information.
+  </Card>
+  <Card title="ChatImage" icon="image">
+    Enables the [ChatImage](https://modrinth.com/mod/chatimage) protocol so images embedded in chat are rendered on compatible clients.
+  </Card>
+  <Card title="Xaero's Map" icon="map">
+    Sends server identity information to [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) and [Minimap](https://modrinth.com/mod/xaeros-minimap) clients so waypoints are associated with the correct server.
+  </Card>
+  <Card title="Syncmatica" icon="diagram-project">
+    Allows clients running [Syncmatica](https://modrinth.com/mod/syncmatica) to share and synchronise litematic schematics through the server.
+  </Card>
+  <Card title="Do a Barrel Roll" icon="rotate">
+    Supports the [Do a Barrel Roll](https://modrinth.com/mod/do-a-barrel-roll) elytra-flight physics mod, including optional thrusting mechanics and forced-install enforcement.
+  </Card>
+</CardGroup>
+
+## Configuration
+
+All protocol flags live under `network.protocol-support` in `config/leaf-global.yml`.
+
+```yaml
+# config/leaf-global.yml
+network:
+  protocol-support:
+    jade-protocol: false
+    appleskin-protocol: false
+    appleskin-protocol-sync-tick-interval: 20   # Ticks between saturation syncs
+    asteorbar-protocol: false
+    chatimage-protocol: false
+    xaero-map-protocol: false
+    xaero-map-server-id: <random>               # Unique integer identifying this server
+    syncmatica-protocol: false
+    syncmatica-quota: false
+    syncmatica-quota-limit: 40000000            # Bytes; ~40 MB per player
+    do-a-barrel-roll-protocol: false
+    do-a-barrel-roll-allow-thrusting: false
+    do-a-barrel-roll-force-enabled: false       # Force flight physics on all players
+    do-a-barrel-roll-force-installed: false     # Kick players without the mod
+    do-a-barrel-roll-installed-timeout: 40      # Ticks to wait for client handshake
+```
+
+### Syncmatica Quota
+
+When `syncmatica-quota` is enabled, each player is limited to uploading at most `syncmatica-quota-limit` bytes of schematic data (default 40 MB). This prevents abuse on public servers.
+
+```yaml
+network:
+  protocol-support:
+    syncmatica-protocol: true
+    syncmatica-quota: true
+    syncmatica-quota-limit: 40000000
+```
+
+### Do a Barrel Roll
+
+The barrel-roll protocol has additional enforcement options for servers that want all players to use the mod:
+
+| Option | Effect |
+|---|---|
+| `do-a-barrel-roll-force-enabled` | Applies the mod's flight physics to every player, even those without the mod installed. |
+| `do-a-barrel-roll-force-installed` | Kicks players who do not complete the mod handshake within the timeout. |
+| `do-a-barrel-roll-installed-timeout` | Ticks to wait for the client handshake before applying the force-installed kick (default: 40). |
+
+## Compatibility Notes
+
+- All protocol handlers are part of Leaf's core and require no additional plugins.
+- ViaVersion and Geyser work normally alongside these protocols; they operate at a different network layer.
+- `xaero-map-server-id` is assigned a random value on first start. Change it only if you want to link waypoints across multiple physical servers that share the same world.

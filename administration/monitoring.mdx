@@ -1,0 +1,95 @@
+---
+title: "Monitoring and profiling"
+description: "Tools and integrations available in Leaf for tracking server performance and errors."
+---
+
+## MSPT — milliseconds per tick
+
+Every Minecraft server targets a tick rate of 20 TPS (ticks per second), meaning each tick must complete in ≤ 50 ms. **MSPT** (milliseconds per tick) is the actual time taken. Keeping MSPT well below 50 ms gives the server room to absorb load spikes without dropping TPS.
+
+Use `/leaf mspt` to see a live breakdown when **parallel world ticking** is enabled:
+
+```text
+━━━━━━━━━━━━━ MSPT Statistics ━━━━━━━━━━━━━
+Server tick times (avg/min/max)
+   5s: 12.3ms / 8.1ms / 18.7ms
+  10s: 13.1ms / 7.9ms / 22.4ms
+  60s: 14.0ms / 6.5ms / 35.2ms
+
+World-specific tick times (avg/min/max)
+➤ world
+   5s: 8.4ms / 5.2ms / 14.1ms
+  10s: ...
+```
+
+Each cell is coloured to indicate health:
+
+| Colour | Range | Interpretation |
+|---|---|---|
+| Aqua | < 20 ms | Healthy — plenty of headroom |
+| Green | 20–29 ms | Normal under moderate load |
+| Gold | 30–39 ms | Elevated; watch for spikes |
+| Yellow | 40–49 ms | High; TPS risk during spikes |
+| Red | ≥ 50 ms | Over budget — TPS is dropping |
+
+The optional `compact` argument (`/leaf mspt compact`) prints one summary line per world using the 5 s window.
+
+## TPS averages
+
+Leaf extends the standard Paper TPS API to include a **5-second TPS window** in addition to the usual 1-minute, 5-minute, and 15-minute averages. This is controlled by `misc.including-5s-in-get-tps` in `config/leaf-global.yml` (enabled by default).
+
+The `/tps` command output when the 5 s window is included:
+
+```text
+TPS from last 5s, 1m, 5m, 15m: 20.0, 19.98, 19.97, 19.96
+```
+
+The 5 s value gives a near-real-time view of the server health and is especially useful when diagnosing a sudden spike reported by MSPT.
+
+## Spark integration
+
+Leaf integrates with the [Spark](https://spark.lucko.me/) profiler. Whether you use the bundled Spark (Paper ships one) or the Spark plugin, Leaf automatically registers additional server config files so they appear in Spark's **server configs** view:
+
+| File added to Spark view |
+|---|
+| `config/leaf-global.yml` |
+| `config/gale-global.yml` |
+| `config/gale-world-defaults.yml` |
+| Per-world `gale-world.yml` files |
+
+To protect sensitive data, Leaf also hides two config paths from Spark's output:
+
+- The Sentry DSN (`misc.sentry.dsn`) — keeps your error-tracking endpoint private.
+- The fast biome manager seed obfuscation key (`opt.fast-biome-manager.seed-obfuscation-key`) — keeps world seeds from leaking.
+
+<Tip>
+  Use `/spark profiler start` to begin a profiling session, let the server run under normal load for 30–60 seconds, then `/spark profiler stop` to generate a report. The report URL can be shared with developers to diagnose performance issues.
+</Tip>
+
+## Sentry error tracking
+
+Leaf includes Sentry integration for automatic server error reporting. When a DSN is configured, log events at or above the specified level (default: `WARN`) are forwarded to your Sentry project in real time.
+
+Configure it in `config/leaf-global.yml`:
+
+```yaml
+misc:
+  sentry:
+    dsn: "https://your-key@sentry.io/your-project"
+    log-level: "WARN"
+    only-log-thrown: true
+```
+
+- **`dsn`** — obtain from [sentry.io](https://sentry.io/). Leave blank to disable. You can also set the `SENTRY_DSN` environment variable; it takes precedence over the config file value.
+- **`log-level`** — minimum Log4j level to forward (`DEBUG`, `INFO`, `WARN`, `ERROR`).
+- **`only-log-thrown`** — when `true`, only log events that include a Java `Throwable` (stack trace). Reduces noise from plain warning messages.
+
+For a full setup guide, see [Sentry integration](/features/sentry-integration).
+
+## bStats
+
+Leaf reports anonymous usage statistics to [bStats](https://bstats.org/plugin/server-implementation/Leaf). This data is publicly visible and helps the development team understand how broadly features are used. No personally identifiable information is collected. You can opt out by setting `enabled: false` in `plugins/bStats/config.yml`.
+
+## Thread dumps for parallel world ticking
+
+When **parallel world ticking** (PWT) is enabled, the additional world-tick threads can become a source of deadlocks or hangs. Leaf can dump the state of PWT threads on request, which is useful when filing bug reports. Check the console or your server logs for thread-dump output after a hang — Leaf logs PWT thread names with the prefix `PWT`.

@@ -1,0 +1,112 @@
+---
+title: "Adding the Leaf API dependency"
+description: "Configure Maven or Gradle to depend on leaf-api so your plugin can use Leaf-specific events and utility methods."
+---
+
+## Repository and coordinates
+
+| Field       | Value                                  |
+|-------------|----------------------------------------|
+| Repository  | `https://maven.leafmc.one/snapshots/`  |
+| Group ID    | `cn.dreeam.leaf`                       |
+| Artifact ID | `leaf-api`                             |
+| Version     | `1.21.11-R0.1-SNAPSHOT`               |
+
+The dependency scope must be `provided` (Maven) or `compileOnly` (Gradle). Leaf supplies the API at runtime; bundling it into your plugin JAR will cause class conflicts.
+
+## Add the dependency
+
+<CodeGroup>
+
+```xml pom.xml (repository)
+<repository>
+    <id>leafmc</id>
+    <url>https://maven.leafmc.one/snapshots/</url>
+</repository>
+```
+
+```kotlin build.gradle.kts (repository)
+repositories {
+  maven {
+    url = uri("https://maven.leafmc.one/snapshots/")
+  }
+}
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```xml pom.xml (dependency)
+<dependency>
+    <groupId>cn.dreeam.leaf</groupId>
+    <artifactId>leaf-api</artifactId>
+    <version>1.21.11-R0.1-SNAPSHOT</version>
+    <scope>provided</scope>
+</dependency>
+```
+
+```kotlin build.gradle.kts (dependency)
+dependencies {
+    compileOnly("cn.dreeam.leaf:leaf-api:1.21.11-R0.1-SNAPSHOT")
+}
+
+java {
+  toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+}
+```
+
+</CodeGroup>
+
+<Warning>
+  Never use `compile` or `implementation` scope for `leaf-api`. The server already provides the API at runtime, and bundling it will produce duplicate class errors on startup.
+</Warning>
+
+## Java toolchain
+
+Leaf requires **Java 21**. Make sure your build declares the correct toolchain so the compiler targets a compatible bytecode version:
+
+```kotlin build.gradle.kts
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+}
+```
+
+For Maven, set the compiler source and target:
+
+```xml pom.xml
+<properties>
+    <maven.compiler.source>21</maven.compiler.source>
+    <maven.compiler.target>21</maven.compiler.target>
+</properties>
+```
+
+## Plugin descriptor
+
+Set `api-version` to `1.21` in your plugin descriptor so Leaf (and Paper) knows the plugin is compatible with the current API:
+
+<CodeGroup>
+
+```yaml plugin.yml
+name: MyPlugin
+main: com.example.myplugin.MyPlugin
+version: 1.0.0
+api-version: '1.21'
+```
+
+```yaml paper-plugin.yml
+name: MyPlugin
+main: com.example.myplugin.MyPlugin
+version: 1.0.0
+api-version: '1.21'
+```
+
+</CodeGroup>
+
+<Note>
+  The API version is a snapshot and will change as Minecraft updates. Always check the [Leaf releases](https://github.com/Winds-Studio/Leaf/releases) page for the current version string when upgrading.
+</Note>
+
+## Verify the setup
+
+After syncing your build tool, confirm that `org.dreeam.leaf.event.BlockExplosionHitEvent` resolves in your IDE. If it does, the dependency is configured correctly.

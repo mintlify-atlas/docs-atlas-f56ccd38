@@ -1,0 +1,82 @@
+---
+title: "Sentry Error Tracking"
+description: "Capture server exceptions automatically and send them to a Sentry project for triage and alerting."
+---
+
+Leaf integrates [Sentry](https://sentry.io) error tracking, inherited from **Pufferfish**. When a DSN is configured, a Log4j appender attaches to the root logger and forwards log events at or above the configured level to your Sentry project — complete with full stack traces, breadcrumbs, and context.
+
+## What Gets Captured
+
+- Unhandled exceptions thrown by server code or plugins
+- Any log event at `WARN` level or higher (configurable)
+- Optionally, only events that include a `Throwable` (`only-log-thrown`)
+- Up to 100 breadcrumbs (preceding log lines) per event for context
+
+Sentry events include the exception type, message, stack trace, and the surrounding log trail, making it straightforward to identify which plugin or server code path triggered the error.
+
+## Setup
+
+<Steps>
+  <Step title="Create a Sentry account and project">
+    Sign up at [https://sentry.io](https://sentry.io) and create a new project. Select **Java** as the platform when prompted.
+  </Step>
+  <Step title="Copy your DSN">
+    In your Sentry project, navigate to **Settings → Client Keys (DSN)**. Copy the DSN string — it looks like `https://<key>@o<org>.ingest.sentry.io/<project>`.
+  </Step>
+  <Step title="Add the DSN to leaf-global.yml">
+    Open `config/leaf-global.yml` and set the DSN under `misc.sentry`:
+
+    ```yaml
+    # config/leaf-global.yml
+    misc:
+      sentry:
+        dsn: "https://<key>@o<org>.ingest.sentry.io/<project>"
+        log-level: WARN
+        only-log-thrown: true
+    ```
+
+    Leave `dsn` blank or omit it to disable Sentry.
+  </Step>
+  <Step title="Restart the server">
+    A full restart is required. On startup you will see:
+
+    ```
+    [Sentry] Sentry logging started!
+    ```
+
+    If initialization fails (for example, due to a malformed DSN or network error), a warning is logged and Sentry is left disabled — the server continues normally.
+  </Step>
+</Steps>
+
+## Environment Variable Alternative
+
+You can provide the DSN via the `SENTRY_DSN` environment variable instead of the config file. The environment variable takes precedence over the config value when both are set.
+
+```bash
+export SENTRY_DSN="https://<key>@o<org>.ingest.sentry.io/<project>"
+```
+
+## Configuration Reference
+
+```yaml
+# config/leaf-global.yml
+misc:
+  sentry:
+    dsn: ""               # Leave blank to disable
+    log-level: WARN       # Minimum Log4j level to forward (WARN, ERROR, FATAL, …)
+    only-log-thrown: true # Only send events that carry a Throwable
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `dsn` | `""` | Sentry Data Source Name. Blank = disabled. |
+| `log-level` | `WARN` | Minimum log level that triggers a Sentry event. |
+| `only-log-thrown` | `true` | When `true`, plain log messages without an attached exception are suppressed. |
+
+## Security Note
+
+The DSN is intentionally excluded from Spark profiler outputs. Because a DSN grants write access to your Sentry project, treat it like a password and avoid committing it to public repositories or sharing it in support channels.
+
+<Note>
+  Sentry error tracking is inherited from [Pufferfish](https://github.com/pufferfish-gg/Pufferfish) and uses the official Sentry Java SDK. No additional dependencies need to be installed — everything is bundled in the Leaf JAR.
+</Note>

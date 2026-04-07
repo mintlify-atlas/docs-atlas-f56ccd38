@@ -1,0 +1,59 @@
+---
+title: "Leaf API overview"
+description: "An introduction to the Leaf API — what it adds on top of Paper, how to depend on it, and what features are available to plugin developers."
+---
+
+Leaf is a Paper fork, so every Bukkit, Spigot, and Paper plugin runs on Leaf without modification. The Leaf API is a strict superset of the Paper API: it adds new events and utility methods while making no breaking changes to existing interfaces.
+
+## Compatibility
+
+| API layer | Compatible with Leaf |
+|-----------|----------------------|
+| Bukkit    | Yes                  |
+| Spigot    | Yes                  |
+| Paper     | Yes                  |
+| Leaf      | Yes (adds new APIs)  |
+
+You only need to depend on `leaf-api` if your plugin uses Leaf-specific features. Plugins that only use Bukkit/Paper APIs do not need to change their build configuration.
+
+## What Leaf adds
+
+The Leaf API extends Paper with the following additions:
+
+- **`BlockExplosionHitEvent`** — fired when a block processes explosion hit actions; cancellable.
+- **`PlayerInventoryOverflowEvent`** — fired when items cannot be added to a full player inventory.
+- **Extended TPS API** — 5-second TPS average (`get5SecondTPSAverage()`), plus named methods for the 1-minute, 5-minute, and 15-minute averages. `getTPS()` still works as before.
+- **`getTPSIncluding5SecondAverage()`** — returns a `double[]` with `[5s, 1m, 5m, 15m]` averages.
+- **Last-tick time API** — `Bukkit.getLastTickTotalTime()`, `getLastTickProperTime()`, and `getLastTickOversleepTime()` (all in milliseconds).
+- **`Player.canSeePlayer(UUID)`** — check whether a player can see another entity by UUID.
+- **`Player.getSkull()`** — get an `ItemStack` of the player's skull.
+- **Smooth teleports** — `Player.teleportWithoutRespawnOptionally(Location)` teleports across worlds without the visual respawn flash.
+- **Parallel world ticking API** — `Server.isParallelWorldTickingEnabled()`, `World.getTickTimes()`, and `World.getAverageTickTime()`.
+
+## Coordinates
+
+| Field       | Value                        |
+|-------------|------------------------------|
+| Group ID    | `cn.dreeam.leaf`             |
+| Artifact ID | `leaf-api`                   |
+| Version     | `1.21.11-R0.1-SNAPSHOT`      |
+| Repository  | `https://maven.leafmc.one/snapshots/` |
+
+<Note>
+  The API version is a snapshot. It changes with each Minecraft version update.
+</Note>
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Adding the dependency" icon="cube" href="/developer/dependency-setup">
+    Maven and Gradle setup instructions with exact coordinates.
+  </Card>
+  <Card title="Events reference" icon="bolt" href="/developer/events">
+    Full documentation for `BlockExplosionHitEvent` and `PlayerInventoryOverflowEvent`.
+  </Card>
+</Columns>
+
+<Card title="Leaf API reference" icon="book-open" href="/developer/leaf-api">
+  Detailed reference for TPS methods, player APIs, smooth teleports, and parallel world ticking.
+</Card>

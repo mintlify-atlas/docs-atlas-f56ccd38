@@ -1,0 +1,180 @@
+---
+title: "Troubleshooting"
+description: "Common issues on Leaf servers and how to resolve them."
+---
+
+<AccordionGroup>
+
+<Accordion title="Server crashes with OutOfMemoryError">
+
+The JVM ran out of heap space. Leaf itself has a small memory footprint, but large worlds, many online players, and plugin overhead all add up.
+
+**Steps to resolve:**
+
+1. Increase the `-Xmx` flag in your start script. A good starting point for a survival server is 6–8 GB; adjust based on your player count.
+2. Keep `-Xms` equal to `-Xmx` to prevent heap resizing at runtime.
+3. Review your plugins — memory-heavy plugins (map renderers, dynmap, etc.) are a common cause of OOM crashes.
+4. Run `/spark heapsummary` to identify which classes consume the most heap.
+
+```bash
+java -Xms8G -Xmx8G -jar leaf.jar --nogui
+```
+
+<Warning>
+  Do not set `-Xmx` to more than ~75 % of total system RAM. The OS and off-heap JVM data structures need room too.
+</Warning>
+
+</Accordion>
+
+<Accordion title="Plugin compatibility issues">
+
+Leaf is API-compatible with Paper, so the vast majority of Paper plugins work without changes. Plugins that use NMS (net.minecraft.server) internals, Bukkit internals, or byte-buddy/ASM transformers can break when Leaf patches change internal class layouts.
+
+**Steps to resolve:**
+
+1. Test in a staging environment before upgrading production.
+2. Check if the plugin has a Leaf-specific or Folia-compatible release.
+3. If a plugin uses ProtocolLib, be aware that `network.OptimizeNonFlushPacketSending` is explicitly incompatible with ProtocolLib — keep that option disabled if ProtocolLib is installed.
+4. Report persistent breakage to the plugin author with your Leaf version (`/leaf version`) and a full server log.
+
+</Accordion>
+
+<Accordion title="Mobs get stuck or stop pathfinding">
+
+This can happen when **async pathfinding** is enabled and the pathfinding thread pool becomes saturated or a bug causes path results to be dropped.
+
+**Steps to resolve:**
+
+1. Reduce `async.async-pathfinding.max-threads` in `config/leaf-global.yml` to leave more CPU for the main thread.
+2. Try switching the reject policy from `FLUSH_ALL` to `CALLER_RUNS` (or vice versa) to see if queue saturation is the cause.
+3. If the issue persists, disable async pathfinding entirely and restart:
+
+```yaml
+async:
+  async-pathfinding:
+    enabled: false
+```
+
+<Note>
+  Because the pathfinding thread pool is initialized at startup, you must **restart the server** after changing `async-pathfinding.enabled`. A `/leaf reload` is not sufficient.
+</Note>
+
+</Accordion>
+
+<Accordion title="Config changes are not taking effect after /leaf reload">
+
+Some options cannot be applied at runtime because they control systems that are initialized once at server boot. These options require a **full server restart**.
+
+Known options that require a restart:
+
+| Config path | Reason |
+|---|---|
+| `async.parallel-world-ticking.enabled` | World-tick thread pool is started at boot. |
+| `async.async-pathfinding.enabled` | Pathfinding thread pool initialized via `AsyncPathProcessor.init()`. |
+| `network.OptimizeNonFlushPacketSending` | Netty pipeline is wired at connection time; the config comment explicitly states restart required. |
+
+For all other options, `/leaf reload` applies changes immediately without restarting.
+
+</Accordion>
+
+<Accordion title="High MSPT or low TPS">
+
+High MSPT means the server is spending more than 50 ms per tick, causing TPS to fall below 20.
+
+**Diagnosis steps:**
+
+1. Run `/leaf mspt` to see which windows are elevated and whether the problem is server-wide or world-specific.
+2. Use `/spark profiler start`, wait 60 seconds under load, then `/spark profiler stop` to get a flamegraph. This pinpoints the exact code path consuming the most time.
+3. Common culprits:
+   - Too many entities in a small area — use `/paper entity` or a plugin to count and limit entities.
+   - Chunk loading under heavy movement — reduce view distance or enable async chunk sending.
+   - Plugin overhead — the Spark report will show plugin-contributed stack frames.
+4. If the bottleneck is world ticking, consider enabling **parallel world ticking** (`async.parallel-world-ticking`) on a multi-core machine. This is experimental — test thoroughly before using in production.
+
+<Tip>
+  Leaf's per-world MSPT breakdown (from `/leaf mspt`) makes it easy to isolate a single world that is dragging down overall TPS.
+</Tip>
+
+</Accordion>
+
+<Accordion title="Server refuses to start after changing the region format">
+
+If you switch to the [linear region format](/features/linear-region-format) (`linear.enabled: true`) and the server fails to start with errors about unreadable region files, the world data is likely in a mixed state.
+
+**Steps to resolve:**
+
+1. Stop the server immediately. Do not restart more than once.
+2. Restore the world directories from your backup.
+3. Perform the format conversion cleanly on a fresh copy of the world using the recommended conversion tool before re-enabling the linear format.
+
+<Warning>
+  Always back up your worlds before enabling or disabling the linear region format. There is no in-place rollback once conversion has run.
+</Warning>
+
+</Accordion>
+
+<Accordion title="Legacy config files found at startup">
+
+If you see a console warning such as:
+
+```text
+[Leaf] Found legacy Leaf config files, move to backup directory: config/backup240512153000/
+[Leaf] New Leaf config located at config/ folder, You need to transfer config to the new one manually and restart the server!
+```
+
+Leaf automatically moved one or more of the following legacy files to a timestamped backup directory:
+
+| Legacy file / folder | Replaced by |
+|---|---|
+| `pufferfish.yml` | `config/leaf-global.yml` |
+| `leaf.yml` | `config/leaf-global.yml` |
+| `leaf_config/` | `config/leaf-global.yml` |
+
+**Steps to resolve:**
+
+1. Open the backup directory (e.g. `config/backup240512153000/`).
+2. Compare your old values with the new `config/leaf-global.yml` and transfer any customizations manually.
+3. Restart the server once the new config is correct.
+
+</Accordion>
+
+<Accordion title="Players with non-ASCII usernames cannot join">
+
+Leaf exposes fine-grained control over the username validation rules via `misc.vanilla-username-check` in `config/leaf-global.yml`.
+
+| Option | Default | Effect |
+|---|---|---|
+| `remove-all-check` | `false` | Disables all username validation. **Unsafe — do not use unless you understand the risks.** |
+| `use-username-regex` | `false` | Replaces the vanilla check with a custom regex. |
+| `username-regex` | `^[a-zA-Z0-9_.]*$` | The regex to match against when `use-username-regex` is `true`. |
+| `allow-old-players-join` | `false` | Lets existing players whose names no longer match the regex still connect. |
+| `enforce-skull-validation` | `true` | Prevents skulls with invalid owner names from disconnecting the client. |
+
+To allow a wider character set without removing all checks, enable `use-username-regex` and set a permissive but explicit regex:
+
+```yaml
+misc:
+  vanilla-username-check:
+    use-username-regex: true
+    username-regex: "^[a-zA-Z0-9_.\u4e00-\u9fff]*$"
+```
+
+<Warning>
+  Setting `remove-all-check: true` allows any string as a username. This can create security and data issues. Use `use-username-regex` instead.
+</Warning>
+
+</Accordion>
+
+</AccordionGroup>
+
+## Where to get help
+
+If the issue is not listed above:
+
+- **Discord:** Join the Leaf community at [discord.com/invite/gfgAwdSEuM](https://discord.com/invite/gfgAwdSEuM) for real-time help from other server owners and contributors.
+- **GitHub Issues:** File a bug report at [github.com/Winds-Studio/Leaf/issues](https://github.com/Winds-Studio/Leaf/issues). Include your Leaf version (`/leaf version`), Java version, and the full server log.
+
+When reporting a bug, attach:
+1. The output of `/leaf version`.
+2. Your `config/leaf-global.yml` (remove the Sentry DSN before sharing).
+3. The full `latest.log` from the time of the incident.

@@ -1,0 +1,57 @@
+---
+title: "Configuration Overview"
+description: "An overview of Leaf's configuration system, files, and categories."
+---
+
+Leaf generates its own configuration files alongside those from Paper, Spigot, and Gale. Understanding which file controls what is the first step to tuning your server.
+
+## Configuration files
+
+| File | Scope | Description |
+|------|-------|-------------|
+| `config/leaf-global.yml` | Server-wide | Primary Leaf configuration file. Most settings live here. |
+| `config/leaf-world-defaults.yml` | Per-world defaults | World-level defaults for Leaf settings. |
+| `config/gale-global.yml` | Server-wide | Global configuration inherited from the Gale fork. |
+| `config/gale-world-defaults.yml` | Per-world defaults | World-level defaults from Gale. |
+
+<Note>
+Legacy config files (`leaf.yml`, `leaf_config/`, `pufferfish.yml`) are automatically detected on startup, backed up to `config/backup<timestamp>/`, and replaced by the new layout. You must migrate your settings manually after the first start.
+</Note>
+
+## Hot reload
+
+Run `/leaf reload` to reload the configuration at runtime without restarting the server. The reload runs asynchronously and will print a success or failure message to the sender.
+
+<Warning>
+Some options are marked **HotReloadUnsupported** in the source. These options are read only once at startup (typically because they initialise thread pools or register protocol handlers) and will not take effect until the next server restart even after a `/leaf reload`.
+</Warning>
+
+## Special annotations
+
+### @Experimental
+
+Options annotated with `@Experimental` in the Leaf source code are considered unstable. They may behave unexpectedly, interact poorly with plugins, or change in future releases. Enable them only after reading their description carefully, and test on a staging server first.
+
+### @DoNotLoad
+
+Options annotated with `@DoNotLoad` are present in the source but are intentionally skipped during loading. They exist as placeholders or are gated behind additional conditions. Do not rely on them having any effect.
+
+## Configuration categories
+
+<CardGroup cols={2}>
+  <Card title="Async" icon="bolt" href="/configuration/async">
+    Async pathfinding, mob spawning, chunk sending, player data save, entity tracker, and parallel world ticking.
+  </Card>
+  <Card title="Performance" icon="gauge-high" href="/configuration/performance">
+    DAB, entity goals, mob spawning throttle, random tick optimizations, virtual threads, hopper throttling, and more.
+  </Card>
+  <Card title="Gameplay" icon="gamepad" href="/configuration/gameplay">
+    AFK command, knockback, spawner settings, item merging, death item drop behaviour, and other gameplay tweaks.
+  </Card>
+  <Card title="Network" icon="network-wired" href="/configuration/network">
+    Chat message signing, async connection state switching, packet sending optimisation, and mod protocol support.
+  </Card>
+  <Card title="Miscellaneous" icon="sliders" href="/configuration/misc">
+    Sentry error reporting, secure seed, server branding, connection messages, lag compensation, and vanilla bug fixes.
+  </Card>
+</CardGroup>

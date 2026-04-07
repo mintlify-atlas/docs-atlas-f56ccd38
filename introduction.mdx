@@ -1,0 +1,81 @@
+---
+title: "Introduction"
+description: "Leaf is a high-performance Paper fork built for customizability, async systems, and vanilla-faithful behavior."
+---
+
+## What is Leaf?
+
+Leaf is a [Paper](https://papermc.io/) fork targeting performance, stability, and vanilla behavior. It is built on Paper 1.21.11 and is fully compatible with all Spigot and Paper plugins — no changes to your plugin folder are required.
+
+If you are already running Paper or Purpur, switching to Leaf is a drop-in replacement. You get the same plugin API, the same world format, and the same configuration structure, plus a collection of async and multithreaded optimizations on top.
+
+## Why use Leaf?
+
+Leaf goes beyond what Paper and Purpur offer out of the box:
+
+| Feature | Description |
+| --- | --- |
+| Async pathfinding & mob spawning | Entity AI and spawning logic run off the main thread, reducing tick time spikes. |
+| Multithreaded entity tracker | Player visibility updates are distributed across threads. |
+| Parallel world ticking | Multiple worlds can tick concurrently instead of sequentially. |
+| Linear region file format | An optional alternative to Anvil that reduces disk usage significantly. |
+| Sentry integration | Ship server errors directly to a Sentry project for structured error tracking. |
+| Mod protocol support | Clients using Fabric/Forge mods that negotiate custom protocols can connect. |
+| Purpur features included | All Purpur configuration options are available with no extra setup. |
+| Latest dependencies | All upstream libraries are kept up to date. |
+| Flexible usernames | Allows non-ASCII characters (including Chinese) in player usernames. |
+
+Leaf blends patches from a wide set of well-known forks and its own research, giving you optimizations that no single upstream provides alone.
+
+## Plugin compatibility
+
+Leaf targets full binary compatibility with the Spigot and Paper plugin APIs. Plugins compiled against either API run on Leaf without recompilation or modification. The Leaf API is published separately for plugin authors who want to target Leaf-specific features.
+
+## Credits
+
+Leaf incorporates patches from the following projects. Without their work, Leaf would not exist:
+
+- [Gale](https://github.com/Dreeam-qwq/Gale) / [GaleMC](https://github.com/GaleMC/Gale)
+- [Pufferfish](https://github.com/pufferfish-gg/Pufferfish)
+- [Purpur](https://github.com/PurpurMC/Purpur)
+- [KeYi](https://github.com/KeYiMC/KeYi)
+- [Mirai](https://github.com/etil2jz/Mirai)
+- [Petal](https://github.com/Bloom-host/Petal)
+- [SparklyPaper](https://github.com/SparklyPower/SparklyPaper)
+- [Kaiiju](https://github.com/KaiijuMC/Kaiiju)
+- [Luminol](https://github.com/LuminolMC/Luminol)
+- [Leaves](https://github.com/LeavesMC/Leaves)
+- [Plazma](https://github.com/PlazmaMC/PlazmaBukkit)
+- [Akarin](https://github.com/Akarin-project/Akarin)
+- [Slice](https://github.com/Cryptite/Slice)
+- [Parchment](https://github.com/ProjectEdenGG/Parchment)
+- [Carpet Fixes](https://github.com/fxmorin/carpet-fixes)
+- [Sakura](https://github.com/Samsuik/Sakura)
+- [Matter](https://github.com/plasmoapp/matter)
+- [Nitori](https://github.com/Gensokyo-Reimagined/Nitori)
+- [Polpot](https://github.com/HaHaWTH/Polpot)
+
+## Community and source
+
+<CardGroup cols={2}>
+  <Card title="Discord" icon="discord" href="https://discord.com/invite/gfgAwdSEuM">
+    Join the Leaf community for support, announcements, and discussion.
+  </Card>
+  <Card title="GitHub" icon="github" href="https://github.com/Winds-Studio/Leaf">
+    Browse the source, open issues, or contribute patches.
+  </Card>
+</CardGroup>
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Installation" icon="download" href="/getting-started/installation">
+    Download Leaf and get your server running.
+  </Card>
+  <Card title="Migration" icon="arrow-right-left" href="/getting-started/migration">
+    Switch from Paper, Purpur, or Spigot with minimal friction.
+  </Card>
+  <Card title="Developer guide" icon="code" href="/developer/api-overview">
+    Target Leaf-specific APIs in your plugin.
+  </Card>
+</CardGroup>

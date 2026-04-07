@@ -1,0 +1,217 @@
+---
+title: "Miscellaneous Configuration"
+description: "Miscellaneous Leaf settings: Sentry error reporting, secure world seed, server branding, messages, lag compensation, username validation, and vanilla bug fixes."
+---
+
+Miscellaneous options are split across two top-level keys in `config/leaf-global.yml`:
+
+- `misc` — General server customisation.
+- `fixes` — Targeted fixes for vanilla Minecraft bugs and server quirks.
+
+---
+
+## Sentry error reporting
+
+Key path: `misc.sentry`
+
+Leaf can forward server errors to a [Sentry](https://sentry.io/) project for centralised monitoring.
+
+<ParamField path="misc.sentry.dsn" type="string" default='""'>
+  Your Sentry DSN (Data Source Name). Leave blank to disable Sentry integration. The value can also be supplied via the `SENTRY_DSN` environment variable; the environment variable takes precedence over the config file.
+
+  <Note>
+    This path is hidden from Spark profiler output to prevent accidental exposure of the DSN.
+  </Note>
+</ParamField>
+
+<ParamField path="misc.sentry.log-level" type="string" default="WARN">
+  Minimum Log4j log level that triggers a Sentry event. Accepts standard Log4j level names: `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL`.
+</ParamField>
+
+<ParamField path="misc.sentry.only-log-thrown" type="boolean" default="true">
+  When `true`, only log entries that include a `Throwable` (exception) are forwarded to Sentry.
+</ParamField>
+
+---
+
+## Secure seed
+
+Key path: `misc.secure-seed`
+
+<ParamField path="misc.secure-seed.enabled" type="boolean" default="false">
+  When enabled, all ore and structure generation uses a 1024-bit internal seed instead of the 64-bit vanilla world seed. This makes seed-cracking tools effectively useless.
+
+  <Warning>
+    Enabling secure seed after world generation has already started will cause newly generated chunks to use the secure seed while existing chunks were generated with the vanilla seed. This is permanent and cannot be reversed without regenerating affected chunks.
+  </Warning>
+</ParamField>
+
+---
+
+## Server branding
+
+Key path: `misc.rebrand`
+
+<ParamField path="misc.rebrand.server-mod-name" type="string" default="(build brand name)">
+  The server mod name reported to clients and displayed in the F3 debug screen. Defaults to Leaf's brand name from the build info.
+</ParamField>
+
+<ParamField path="misc.rebrand.server-gui-name" type="string" default="(build brand name) Console">
+  The title of the server console GUI window.
+</ParamField>
+
+---
+
+## Unknown command message
+
+Key path: `misc.message.unknown-command`
+
+<ParamField path="misc.message.unknown-command" type="string" default="default">
+  Message shown to players when they run a command the server does not recognise. Uses [MiniMessage](https://docs.advntr.dev/minimessage/format.html) format. Set to `default` to use the vanilla message.
+
+  Available placeholders:
+  - `<message>` — The short error message from the command exception.
+  - `<detail>` — The detailed error message from the command exception.
+</ParamField>
+
+---
+
+## Vanilla username check
+
+Key path: `misc.vanilla-username-check`
+
+Controls how strictly player usernames are validated.
+
+<ParamField path="misc.vanilla-username-check.remove-all-check" type="boolean" default="false">
+  **Deprecated.** Remove all vanilla username validation, permitting any character sequence as a username.
+
+  <Warning>
+    This is unsafe. Use `use-username-regex` instead for a controlled allowlist. Both options cannot be active simultaneously; if both are set, `remove-all-check` is ignored.
+  </Warning>
+</ParamField>
+
+<ParamField path="misc.vanilla-username-check.enforce-skull-validation" type="boolean" default="true">
+  Enforce skull (player head) owner name validation. Prevents skulls with names containing invalid characters from causing client disconnects.
+</ParamField>
+
+<ParamField path="misc.vanilla-username-check.use-username-regex" type="boolean" default="false">
+  Validate player usernames against a custom regular expression instead of the vanilla check.
+</ParamField>
+
+<ParamField path="misc.vanilla-username-check.username-regex" type="string" default="^[a-zA-Z0-9_.]*$">
+  The regular expression used when `use-username-regex` is enabled. Only usernames matching this pattern are allowed to join.
+</ParamField>
+
+<ParamField path="misc.vanilla-username-check.allow-old-players-join" type="boolean" default="false">
+  **Experimental.** Allow players whose existing usernames do not satisfy the current regex to join anyway. Useful when tightening the regex on a server with existing players.
+</ParamField>
+
+---
+
+## Connection message
+
+Key path: `misc.connection-message`
+
+Customise the messages broadcast when a player joins or leaves. Uses [MiniMessage](https://docs.advntr.dev/minimessage/format.html) format.
+
+Available placeholders:
+- `<player_name>` — The player's username.
+- `<player_displayname>` — The player's display name (may differ if a plugin has changed it).
+
+<ParamField path="misc.connection-message.join.enabled" type="boolean" default="true">
+  Enable a custom join message.
+</ParamField>
+
+<ParamField path="misc.connection-message.join.message" type="string" default="default">
+  Join message in MiniMessage format. Set to `default` to use the vanilla join message.
+</ParamField>
+
+<ParamField path="misc.connection-message.quit.enabled" type="boolean" default="true">
+  Enable a custom quit message.
+</ParamField>
+
+<ParamField path="misc.connection-message.quit.message" type="string" default="default">
+  Quit message in MiniMessage format. Set to `default` to use the vanilla quit message.
+</ParamField>
+
+---
+
+## Lag compensation
+
+Key path: `misc.lag-compensation`
+
+Provides basic compensation for server-side lag so that players experience fewer rubber-banding effects during TPS drops.
+
+<ParamField path="misc.lag-compensation.enabled" type="boolean" default="false">
+  Enable lag compensation.
+</ParamField>
+
+<ParamField path="misc.lag-compensation.enable-for-water" type="boolean" default="false">
+  Apply lag compensation to player movement through water.
+</ParamField>
+
+<ParamField path="misc.lag-compensation.enable-for-lava" type="boolean" default="false">
+  Apply lag compensation to player movement through lava.
+</ParamField>
+
+---
+
+## Remove non-editable sign warning
+
+Key path: `misc.remove-change-non-editable-sign-warning`
+
+<ParamField path="misc.remove-change-non-editable-sign-warning" type="boolean" default="false">
+  Suppress the console warning that is logged when a player attempts to edit a sign they do not have permission to change. Useful for reducing log spam on servers that use sign-based UI plugins.
+</ParamField>
+
+---
+
+## Remove Spigot BungeeCord check
+
+Key path: `misc.remove-spigot-check-bungee-config`
+
+<ParamField path="misc.remove-spigot-check-bungee-config" type="boolean" default="false">
+  Allow players to connect to this server through a proxy without requiring `settings.bungeecord: true` in `spigot.yml`. Useful when operating as a backend server behind a proxy such as Velocity.
+
+  <Warning>
+    Only enable this if you are behind a trusted proxy that forwards the real player IP and UUID. Enabling it on a directly-accessible server is a security risk.
+  </Warning>
+</ParamField>
+
+---
+
+## Include 5-second TPS in getTPS
+
+Key path: `misc.including-5s-in-get-tps`
+
+<ParamField path="misc.including-5s-in-get-tps" type="boolean" default="true">
+  Include a 5-second TPS sample in the array returned by `Server#getTPS()`. The standard Paper API returns 1-minute, 5-minute, and 15-minute averages; this prepends the 5-second average for plugin use.
+</ParamField>
+
+---
+
+## Vanilla bug fixes
+
+Key path: `fixes.vanilla-bug-fix`
+
+Targeted opt-in fixes for specific vanilla Minecraft bugs.
+
+<ParamField path="fixes.vanilla-bug-fix.mc-270656" type="boolean" default="false">
+  Fix incorrect triggering of the "Who needs rockets?" advancement ([MC-270656](https://mojira.dev/MC-270656)). The advancement was being granted based on a faulty condition check.
+</ParamField>
+
+---
+
+## Prevent moving into weak-loaded chunks
+
+Key path: `fixes.prevent-moving-into-weak-loaded-chunks`
+
+Stops entities from crossing into chunks that are only weakly loaded (loaded for world generation or structure purposes rather than for entity ticking). Crossing into such chunks can cause entities to behave unexpectedly or be lost.
+
+<ParamField path="fixes.prevent-moving-into-weak-loaded-chunks.enabled" type="boolean" default="false">
+  Enable this fix. Must be `true` for sub-options to take effect.
+</ParamField>
+
+<ParamField path="fixes.prevent-moving-into-weak-loaded-chunks.projectiles" type="boolean" default="false">
+  Also prevent projectiles (arrows, fireballs, etc.) from entering weak-loaded chunks.
+</ParamField>

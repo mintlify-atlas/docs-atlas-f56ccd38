@@ -1,0 +1,198 @@
+---
+title: "Gameplay Configuration"
+description: "Configure gameplay mechanics in Leaf: AFK command, knockback, spawners, item merging, tripwire duplication, death drops, and more."
+---
+
+All options in this section live under the `gameplay-mechanisms` key in `config/leaf-global.yml`.
+
+---
+
+## AFK command
+
+Key path: `gameplay-mechanisms.afk-command`
+
+Provides a built-in `/afk` command backed by Minecraft's vanilla `idle-timeout` mechanism. Additional AFK settings (such as the kick threshold) are controlled by Purpur's configuration.
+
+<ParamField path="gameplay-mechanisms.afk-command.enabled" type="boolean" default="false">
+  Enable the `/afk` command.
+</ParamField>
+
+---
+
+## Knockback
+
+Key path: `gameplay-mechanisms.knockback`
+
+Fine-grained control over which entities can apply knockback and how it is calculated.
+
+<ParamField path="gameplay-mechanisms.knockback.snowball-knockback-players" type="boolean" default="false">
+  Allow snowballs to knock back players.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.knockback.egg-knockback-players" type="boolean" default="false">
+  Allow thrown eggs to knock back players.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.knockback.can-player-knockback-zombie" type="boolean" default="true">
+  Allow players to knock back zombies with melee attacks.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.knockback.flush-location-while-knockback-player" type="boolean" default="false">
+  **Experimental.** Flush the player's position immediately when knockback is applied, improving knockback feel at the cost of additional packets.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.knockback.old-blast-protection-explosion-knockback" type="boolean" default="false">
+  Restore the pre-1.20 blast protection behaviour where the enchantment reduced explosion knockback more aggressively.
+</ParamField>
+
+---
+
+## Only player pushable
+
+Key path: `gameplay-mechanisms.only-player-pushable`
+
+<ParamField path="gameplay-mechanisms.only-player-pushable" type="boolean" default="false">
+  When `true`, only players can be pushed by other entities. Mobs and other entities will not be moved by collision.
+</ParamField>
+
+---
+
+## Spawner settings
+
+Key path: `gameplay-mechanisms.spawner-settings`
+
+Provides granular control over mob spawner behaviour. All sub-options are ignored unless `enabled` is `true`.
+
+<ParamField path="gameplay-mechanisms.spawner-settings.enabled" type="boolean" default="false">
+  Enable custom spawner settings. Must be `true` for any of the options below to take effect.
+</ParamField>
+
+### Checks
+
+<ParamField path="gameplay-mechanisms.spawner-settings.checks.light-level-check" type="boolean" default="false">
+  Enforce the required light level for the spawner to spawn mobs.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.spawner-settings.checks.spawner-max-nearby-check" type="boolean" default="true">
+  Enforce the maximum nearby mob count limit before a spawner attempts to spawn.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.spawner-settings.checks.check-for-nearby-players" type="boolean" default="true">
+  Require a player to be within activation range before a spawner attempts to spawn.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.spawner-settings.checks.spawner-block-checks" type="boolean" default="false">
+  Check for physical blocks obstructing the spawn location and validate `isValidPosition` block conditions.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.spawner-settings.checks.water-prevent-spawn-check" type="boolean" default="false">
+  Check whether surrounding water would prevent spawning.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.spawner-settings.checks.ignore-spawn-rules" type="boolean" default="false">
+  Ignore mob-specific spawn rules such as animals requiring grass or specific biomes. Does not affect light-level or physical obstruction checks.
+</ParamField>
+
+### Delay
+
+<ParamField path="gameplay-mechanisms.spawner-settings.min-spawn-delay" type="int" default="200">
+  Minimum delay in ticks between spawner spawns. Higher values slow spawners down.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.spawner-settings.max-spawn-delay" type="int" default="800">
+  Maximum delay in ticks between spawner spawns. Higher values slow spawners down.
+</ParamField>
+
+---
+
+## Inventory overflow event
+
+Key path: `gameplay-mechanisms.inventory-overflow-event`
+
+<Warning>
+This event is not recommended for long-term use. Prefer migrating your plugin to inspect the map returned by `Inventory#addItem` instead.
+</Warning>
+
+Fires a custom event when a plugin calls `Inventory#addItem` on a player's full inventory.
+
+<ParamField path="gameplay-mechanisms.inventory-overflow-event.enabled" type="boolean" default="false">
+  Enable the inventory overflow event.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.inventory-overflow-event.listener-class" type="string" default="com.example.package.PlayerInventoryOverflowEvent">
+  Fully qualified class name of the listener that should receive this event.
+</ParamField>
+
+---
+
+## Player — max use item distance
+
+Key path: `gameplay-mechanisms.player.max-use-item-distance`
+
+<ParamField path="gameplay-mechanisms.player.max-use-item-distance" type="double" default="1.0000001">
+  Maximum distance in blocks at which a player's `UseItem` packet is accepted. Set to `-1` to disable the check.
+
+  <Warning>
+    Setting this to `-1` allows hack clients to exploit packet manipulation techniques (including the NoCom exploit). Do not disable unless you have another anti-cheat layer in place.
+  </Warning>
+</ParamField>
+
+---
+
+## Tripwire duplication
+
+Key path: `gameplay-mechanisms.allow-tripwire-dupe`
+
+<ParamField path="gameplay-mechanisms.allow-tripwire-dupe" type="boolean" default="false">
+  Allow the vanilla tripwire duplication glitch. Enable on servers where this behaviour is intentional (e.g. anarchy or technical servers).
+</ParamField>
+
+---
+
+## Death item drop knockback
+
+Key path: `gameplay-mechanisms.death-item-drop-knockback`
+
+Controls the physics applied to items dropped on player death.
+
+<ParamField path="gameplay-mechanisms.death-item-drop-knockback.drop-around" type="boolean" default="true">
+  When `true`, items are scattered randomly around the player's death position instead of stacking at a single point.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.death-item-drop-knockback.horizontal-force" type="double" default="0.5">
+  Base horizontal velocity applied to randomly scattered death items.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.death-item-drop-knockback.vertical-force" type="double" default="0.2">
+  Upward velocity applied to randomly scattered death items.
+</ParamField>
+
+---
+
+## Hide item component
+
+Key path: `gameplay-mechanisms.hide-item-component`
+
+Controls which item data components are stripped from packets sent to clients. This differs from Paper's item obfuscation — only the specified components are hidden from a player's own inventory view.
+
+<Warning>
+Hiding components may break resource packs or mods that rely on that component data being present on the client.
+</Warning>
+
+<ParamField path="gameplay-mechanisms.hide-item-component.enabled" type="boolean" default="false">
+  Enable item component hiding.
+</ParamField>
+
+<ParamField path="gameplay-mechanisms.hide-item-component.hidden-types" type="list" default="[]">
+  List of component type identifiers (e.g. `minecraft:enchantments`) whose data will be stripped from inventory packets. Unknown identifiers are logged as warnings and ignored.
+</ParamField>
+
+---
+
+## Use Spigot item merging mechanism
+
+Key path: `gameplay-mechanisms.use-spigot-item-merging-mechanism`
+
+<ParamField path="gameplay-mechanisms.use-spigot-item-merging-mechanism" type="boolean" default="false">
+  Use Spigot's item-merging logic instead of Paper's. Enable if you experience item merge behaviour differences after migrating from Spigot.
+</ParamField>

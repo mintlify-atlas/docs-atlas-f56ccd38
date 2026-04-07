@@ -1,0 +1,127 @@
+---
+title: "Migrating to Leaf"
+description: "Switch to Leaf from Paper, Purpur, Spigot, or CraftBukkit with minimal downtime."
+---
+
+<Warning>
+  Always take a full backup of your server directory — worlds, plugins, and all configuration files — before switching to any new server software. Leaf is a performance fork and may behave differently in edge cases.
+</Warning>
+
+## Migrating from Paper
+
+Leaf is a direct Paper fork. The migration path is a simple JAR swap.
+
+<Steps>
+  <Step title="Back up your server">
+    Stop the server and copy your entire server directory to a safe location before making any changes.
+  </Step>
+
+  <Step title="Replace the server JAR">
+    Download the Leaf JAR from [leafmc.one/download](https://www.leafmc.one/download) and replace your existing `paper.jar` (or however your JAR is named) with it. Update your start script to reference the new filename.
+  </Step>
+
+  <Step title="Start the server">
+    Start the server normally. Leaf reads all existing Paper configuration files (`paper-global.yml`, `paper-world-defaults.yml`, `spigot.yml`, `bukkit.yml`) without modification.
+
+    On first run, Leaf generates two additional config files:
+
+    | File | Description |
+    | --- | --- |
+    | `config/leaf-global.yml` | Leaf-specific settings with safe defaults. |
+    | `config/gale-global.yml` | Gale upstream settings with safe defaults. |
+
+    No existing configuration is overwritten.
+  </Step>
+</Steps>
+
+**What carries over automatically:** all plugins, all worlds, all Paper/Spigot configuration, all player data.
+
+**What is new:** `config/leaf-global.yml` and `config/gale-global.yml` are created with defaults. Review them after migration to enable async systems and other optimizations.
+
+---
+
+## Migrating from Purpur
+
+Leaf includes the Purpur patch set. If you are running Purpur, all Purpur features remain available through Leaf's configuration.
+
+<Steps>
+  <Step title="Back up your server">
+    Stop the server and back up the entire directory.
+  </Step>
+
+  <Step title="Replace the server JAR">
+    Replace your `purpur.jar` with the Leaf JAR and update your start script.
+  </Step>
+
+  <Step title="Start the server">
+    Leaf reads `purpur.yml` and applies its settings. Most Purpur options map directly to Leaf configuration and behave identically.
+
+    Leaf generates `config/leaf-global.yml` and `config/gale-global.yml` alongside your existing files.
+  </Step>
+</Steps>
+
+<Note>
+  Leaf does not remove `purpur.yml`. It is read and respected. You do not need to manually copy Purpur settings anywhere.
+</Note>
+
+---
+
+## Migrating from Spigot or CraftBukkit
+
+Leaf is API-compatible with Spigot and CraftBukkit. All plugins compiled against either API load and run without modification.
+
+<Steps>
+  <Step title="Back up your server">
+    Stop the server and back up everything.
+  </Step>
+
+  <Step title="Replace the server JAR">
+    Replace your `spigot.jar` or `craftbukkit.jar` with the Leaf JAR and update your start script.
+  </Step>
+
+  <Step title="Start the server">
+    Leaf reads `bukkit.yml` and `spigot.yml` unchanged. It then generates the Paper and Leaf configuration files with defaults.
+
+    Your worlds are in standard Anvil format and are read directly — no conversion is needed.
+  </Step>
+</Steps>
+
+**Plugin compatibility:** every plugin that works on Spigot or CraftBukkit runs on Leaf. Leaf extends the Paper API; it does not remove anything.
+
+---
+
+## What changes when you switch
+
+Regardless of which server software you are coming from, these changes happen on first startup:
+
+| Change | Details |
+| --- | --- |
+| `config/leaf-global.yml` created | Leaf's own configuration file, generated with safe defaults. |
+| `config/gale-global.yml` created | Gale upstream configuration, generated with safe defaults. |
+| Old Leaf config files auto-backed-up | If upgrading from an older Leaf build, any previous `leaf.yml`, `leaf_config/`, or `pufferfish.yml` files are moved to `config/backup<timestamp>/` automatically. |
+
+No existing configuration files are deleted or overwritten.
+
+---
+
+## Linear region file format
+
+Leaf supports an optional linear region file format that reduces disk usage compared to the default Anvil (`.mca`) format. This feature is **not enabled by default** and requires a one-time world conversion.
+
+<Warning>
+  Converting worlds to the linear format is a one-way operation for standard tooling. Keep an Anvil backup before converting. Third-party tools exist to convert back, but they are not officially supported.
+</Warning>
+
+To use the linear format, enable it in `config/leaf-global.yml` and run the bundled conversion utility before starting the server with live player data. Refer to the configuration reference for the exact settings and conversion steps.
+
+---
+
+## Troubleshooting
+
+If a plugin fails to load after migration, check the following:
+
+- The plugin targets the Paper or Spigot API, not a fork-specific API that Leaf does not include.
+- The plugin is compatible with Minecraft 1.21.11.
+- There are no version conflicts with other plugins.
+
+For help, join the [Leaf Discord](https://discord.com/invite/gfgAwdSEuM) and describe your issue in the support channel.

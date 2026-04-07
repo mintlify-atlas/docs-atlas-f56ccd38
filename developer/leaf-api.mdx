@@ -1,0 +1,204 @@
+---
+title: "Leaf API reference"
+description: "Reference for all Leaf-specific API additions: TPS methods, last-tick timing, player visibility, player skull, smooth teleports, and parallel world ticking."
+---
+
+The Leaf API extends `org.bukkit.Bukkit`, `org.bukkit.Server`, `org.bukkit.World`, and `org.bukkit.entity.Player` with additional methods. All additions are backward-compatible — existing Paper/Bukkit code continues to work unchanged.
+
+<Note>
+  All methods below are available only when the server is running Leaf. If you distribute your plugin for other Paper forks, guard Leaf-specific calls with a runtime check, or make the dependency optional.
+</Note>
+
+---
+
+## TPS API
+
+### `getTPS()` and `getTPSIncluding5SecondAverage()`
+
+Standard Paper exposes `Bukkit.getTPS()` which returns a `double[]` with `[1m, 5m, 15m]` averages. Leaf adds a 5-second average.
+
+<ParamField path="return" type="double[]">
+  `getTPSIncluding5SecondAverage()` returns a four-element array: `[5s, 1m, 5m, 15m]`.
+</ParamField>
+
+```java
+double[] tps = Bukkit.getTPSIncluding5SecondAverage();
+double tps5s  = tps[0]; // 5-second average
+double tps1m  = tps[1]; // 1-minute average
+double tps5m  = tps[2]; // 5-minute average
+double tps15m = tps[3]; // 15-minute average
+```
+
+### Named TPS methods
+
+Leaf also exposes each interval as a dedicated method for readability:
+
+<ParamField path="return" type="double">
+  `Bukkit.get5SecondTPSAverage()` — TPS averaged over the last 5 seconds.
+</ParamField>
+
+<ParamField path="return" type="double">
+  `Bukkit.get1MinuteTPSAverage()` — TPS averaged over the last 1 minute.
+</ParamField>
+
+<ParamField path="return" type="double">
+  `Bukkit.get5MinuteTPSAverage()` — TPS averaged over the last 5 minutes.
+</ParamField>
+
+<ParamField path="return" type="double">
+  `Bukkit.get15MinuteTPSAverage()` — TPS averaged over the last 15 minutes.
+</ParamField>
+
+```java
+double recent = Bukkit.get5SecondTPSAverage();
+if (recent < 18.0) {
+    Bukkit.getLogger().warning("Server TPS dropped below 18 (5s avg: " + recent + ")");
+}
+```
+
+<Note>
+  The 5-second TPS inclusion in `getTPS()` is controlled by the `misc.including-5s-in-get-tps` configuration option in `leaf-global.yml`. When disabled, `getTPS()` returns the standard Paper `[1m, 5m, 15m]` array. Use `getTPSIncluding5SecondAverage()` or `get5SecondTPSAverage()` for reliable access regardless of that setting.
+</Note>
+
+---
+
+## Last-tick time API
+
+These methods report how long the most recent server tick took, broken down into processing time and oversleep time. All values are in **milliseconds**.
+
+<ParamField path="return" type="long">
+  `Bukkit.getLastTickTotalTime()` — total time spent in the last tick, including both processing and oversleep.
+</ParamField>
+
+<ParamField path="return" type="long">
+  `Bukkit.getLastTickProperTime()` — time spent on actual processing in the last tick, not including oversleep.
+</ParamField>
+
+<ParamField path="return" type="long">
+  `Bukkit.getLastTickOversleepTime()` — time spent in oversleep in the last tick.
+</ParamField>
+
+```java
+long total     = Bukkit.getLastTickTotalTime();
+long proper    = Bukkit.getLastTickProperTime();
+long oversleep = Bukkit.getLastTickOversleepTime();
+
+// A tick that ran long due to actual processing (not oversleep):
+if (proper > 50) {
+    Bukkit.getLogger().warning("Tick took " + proper + "ms (oversleep: " + oversleep + "ms)");
+}
+```
+
+---
+
+## Player visibility API
+
+### `Player.canSeePlayer(UUID)`
+
+The standard `Player.canSee(Player)` requires a loaded `Player` object. Leaf adds an overload that accepts a raw `UUID`, which avoids the need to look up the entity first.
+
+<ParamField path="body.entityUUID" type="UUID" required>
+  The `Entity.getUniqueId()` of the entity to check.
+</ParamField>
+
+<ParamField path="return" type="boolean">
+  `true` if the entity with the given UUID is **not** being hidden from this player.
+</ParamField>
+
+```java
+UUID targetUUID = someEntity.getUniqueId();
+if (player.canSeePlayer(targetUUID)) {
+    player.sendMessage("You can see that entity.");
+}
+```
+
+---
+
+## Player skull API
+
+### `Player.getSkull()`
+
+Returns an `ItemStack` representing the player's skull with their skin applied.
+
+<ParamField path="return" type="ItemStack">
+  A skull `ItemStack` for the player. The skull has the player's skin texture set.
+</ParamField>
+
+<Warning>
+  `getSkull()` runs on the main thread and may cause a brief freeze if the player's skin data is not cached locally. Call it sparingly, not in hot loops.
+</Warning>
+
+```java
+ItemStack skull = player.getSkull();
+player.getInventory().addItem(skull);
+```
+
+The asynchronous variant `getSkullAsynchronously()` is deprecated for removal. Use `getSkull()` and offload any surrounding logic if needed.
+
+---
+
+## Smooth teleports
+
+### `Player.teleportWithoutRespawnOptionally(Location)`
+
+Teleports the player to a location (including across worlds) without sending the respawn packets that normally cause a visual screen flash when switching worlds. Chunk resends and entity add/remove packets still occur normally.
+
+<ParamField path="body.location" type="Location" required>
+  The destination location to teleport the player to.
+</ParamField>
+
+<ParamField path="return" type="boolean">
+  `true` if the teleport succeeded.
+</ParamField>
+
+<Warning>
+  This method is `@Experimental`. Its behaviour may change in a future Leaf or Paper update. Test thoroughly before shipping to production.
+</Warning>
+
+```java
+boolean success = player.teleportWithoutRespawnOptionally(destination);
+if (!success) {
+    player.sendMessage("Teleport failed.");
+}
+```
+
+The older `teleportWithoutRespawn(Location)` overload (void return) is deprecated for removal in favour of the `Optionally` variant.
+
+---
+
+## Parallel world ticking API
+
+These methods are aimed at performance-monitoring plugins. They provide access to per-world tick timing data when Leaf's parallel world ticking feature is active.
+
+### `Server.isParallelWorldTickingEnabled()`
+
+<ParamField path="return" type="boolean">
+  `true` if the server has parallel world ticking enabled; `false` on standard single-threaded ticking (default).
+</ParamField>
+
+```java
+if (Bukkit.isParallelWorldTickingEnabled()) {
+    // safe to read per-world tick times
+}
+```
+
+### `World.getTickTimes()`
+
+<ParamField path="return" type="long[]">
+  A sample of recent tick times for this world, in **nanoseconds**. Returns an empty array when parallel ticking is not active.
+</ParamField>
+
+### `World.getAverageTickTime()`
+
+<ParamField path="return" type="double">
+  The world's rolling average tick time in **milliseconds**. Returns `0.0` when parallel ticking is not active.
+</ParamField>
+
+```java
+for (World world : Bukkit.getWorlds()) {
+    double avg = world.getAverageTickTime();
+    if (avg > 50.0) {
+        Bukkit.getLogger().warning(world.getName() + " avg tick: " + avg + "ms");
+    }
+}
+```

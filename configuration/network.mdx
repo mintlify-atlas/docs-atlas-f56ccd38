@@ -1,0 +1,126 @@
+---
+title: "Network Configuration"
+description: "Configure Leaf's network layer: chat signing, connection state switching, packet optimisations, and mod protocol support."
+---
+
+All options in this section live under the `network` key in `config/leaf-global.yml`.
+
+---
+
+## Chat message signature
+
+Key path: `network.chat-message-signature`
+
+<ParamField path="network.chat-message-signature" type="boolean" default="true">
+  Enable Minecraft's cryptographic chat message signing system. When disabled:
+  - Players cannot report chat messages to Mojang.
+  - The "This server does not enforce secure chat" popup is suppressed when joining.
+
+  Disabling this is common on offline-mode or proxy-connected servers.
+</ParamField>
+
+---
+
+## Async connection state switching
+
+Key path: `network.async-switch-state`
+
+<ParamField path="network.async-switch-state" type="boolean" default="false">
+  Switch the player's connection state (e.g. from `LOGIN` to `PLAY`) asynchronously. Can reduce the time players spend on the loading screen on servers with many simultaneous joins.
+</ParamField>
+
+---
+
+## Optimise non-flush packet sending
+
+Key path: `network.OptimizeNonFlushPacketSending`
+
+<Warning>
+This option is **incompatible with ProtocolLib** and may cause issues with other plugins that intercept or rewrite packets. Requires a full server restart — `/leaf reload` has no effect.
+</Warning>
+
+<ParamField path="network.OptimizeNonFlushPacketSending" type="boolean" default="false">
+  Use Netty's `lazyExecute` method when scheduling non-flush packet writes. Avoids expensive thread wake-up calls, reducing CPU overhead for packet-heavy workloads.
+</ParamField>
+
+---
+
+## Protocol support
+
+Key path: `network.protocol-support`
+
+Leaf includes built-in server-side support for several popular Fabric/Forge mods. Enabling a protocol does not require the mod to be installed on the server; it simply allows the server to respond correctly when clients that have the mod installed connect.
+
+### Jade
+
+<ParamField path="network.protocol-support.jade-protocol" type="boolean" default="false">
+  Enable the Jade mod server protocol, allowing Jade to display additional server-side block and entity information to clients.
+</ParamField>
+
+### AppleSkin
+
+<ParamField path="network.protocol-support.appleskin-protocol" type="boolean" default="false">
+  Enable the AppleSkin mod server protocol, allowing the client to display accurate saturation and exhaustion values.
+</ParamField>
+
+<ParamField path="network.protocol-support.appleskin-protocol-sync-tick-interval" type="int" default="20">
+  How often (in ticks) the server syncs food/saturation data to AppleSkin clients. Lower values increase accuracy but add packet overhead.
+</ParamField>
+
+### AsteorBar
+
+<ParamField path="network.protocol-support.asteorbar-protocol" type="boolean" default="false">
+  Enable the AsteorBar mod server protocol.
+</ParamField>
+
+### ChatImage
+
+<ParamField path="network.protocol-support.chatimage-protocol" type="boolean" default="false">
+  Enable the ChatImage mod server protocol, allowing the server to handle ChatImage-specific packets.
+</ParamField>
+
+### Xaero's Map
+
+<ParamField path="network.protocol-support.xaero-map-protocol" type="boolean" default="false">
+  Enable the Xaero's World Map / Minimap server protocol. Allows the map to display server-provided waypoints and other data.
+</ParamField>
+
+<ParamField path="network.protocol-support.xaero-map-server-id" type="int" default="(random)">
+  A unique integer identifier for this server, used by Xaero's Map to distinguish between different servers in the client's map cache. A random value is chosen at first startup.
+</ParamField>
+
+### Syncmatica
+
+<ParamField path="network.protocol-support.syncmatica-protocol" type="boolean" default="false">
+  Enable the Syncmatica mod server protocol, allowing clients to share and synchronise litematic schematics.
+</ParamField>
+
+<ParamField path="network.protocol-support.syncmatica-quota" type="boolean" default="false">
+  Enforce a per-client upload quota for Syncmatica schematics.
+</ParamField>
+
+<ParamField path="network.protocol-support.syncmatica-quota-limit" type="int" default="40000000">
+  Maximum total schematic data size in bytes that a single client may upload when quota enforcement is enabled.
+</ParamField>
+
+### Do a Barrel Roll
+
+<ParamField path="network.protocol-support.do-a-barrel-roll-protocol" type="boolean" default="false">
+  Enable the "Do a Barrel Roll" elytra mod server protocol.
+</ParamField>
+
+<ParamField path="network.protocol-support.do-a-barrel-roll-allow-thrusting" type="boolean" default="false">
+  Allow clients using the Do a Barrel Roll mod to use the thrusting mechanic.
+</ParamField>
+
+<ParamField path="network.protocol-support.do-a-barrel-roll-force-enabled" type="boolean" default="false">
+  Force-enable barrel roll behaviour for all clients, even those that do not have the mod installed.
+</ParamField>
+
+<ParamField path="network.protocol-support.do-a-barrel-roll-force-installed" type="boolean" default="false">
+  Require clients to have the Do a Barrel Roll mod installed. Clients without it will be treated as if the mod is present.
+</ParamField>
+
+<ParamField path="network.protocol-support.do-a-barrel-roll-installed-timeout" type="int" default="40">
+  Number of ticks to wait for a client to confirm the mod is installed before assuming it is not. Must be greater than 0; defaults to 40 if set to 0 or below.
+</ParamField>

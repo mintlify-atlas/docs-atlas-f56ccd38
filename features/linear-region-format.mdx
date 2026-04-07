@@ -1,0 +1,97 @@
+---
+title: "Linear Region File Format"
+description: "Store world chunks in the Linear format to reduce disk usage by roughly 50% compared to the default Anvil (.mca) format."
+---
+
+Leaf supports the **Linear** region file format as an alternative to the standard Minecraft Anvil format (`.mca` files). Linear uses [ZSTD](https://facebook.github.io/zstd/) compression instead of ZLIB, which typically cuts chunk storage size by around 50%.
+
+<Warning>
+  **Experimental.** There is a known risk of chunk data loss when switching formats. **Back up your world before converting.** The Leaf team strongly recommends testing on a copy of your world first.
+</Warning>
+
+## How It Works
+
+Standard Minecraft worlds store each 32×32 chunk region in a `.mca` file using ZLIB-compressed NBT. Linear replaces this with `.linear` files using ZSTD compression and a different on-disk layout. The server reads and writes `.linear` files transparently — players and plugins do not need to change anything.
+
+Linear is documented at [https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools).
+
+## Benefits
+
+- **~50% disk space reduction** compared to Anvil on typical survival worlds
+- ZSTD decompression is generally faster than ZLIB, which can reduce chunk load latency in I/O-bound scenarios
+- Transparent to plugins — chunk data is still accessed through the standard API
+
+## Configuration
+
+Linear is configured under `misc.region-format-settings` in `config/leaf-global.yml`.
+
+```yaml
+# config/leaf-global.yml
+misc:
+  region-format-settings:
+    region-format: MCA            # MCA (default) or LINEAR
+    linear-compress-level: 1      # ZSTD compression level, 1–22
+    flush-interval-seconds: 5     # How often Linear files are flushed to disk
+    throw-on-unknown-extension-detected: false
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `region-format` | `MCA` | Region file format to use. `MCA` = Anvil, `LINEAR` = Linear. |
+| `linear-compress-level` | `1` | ZSTD compression level (1–22). Higher = smaller files, slower writes. |
+| `flush-interval-seconds` | `5` | Seconds between periodic flushes of Linear region files to disk. |
+| `throw-on-unknown-extension-detected` | `false` | Throw an error if a region file with an unrecognised extension is encountered. |
+
+<Note>
+  If an unrecognised `region-format` value is set, Leaf logs an error and falls back to `MCA` to prevent data loss. Similarly, a `linear-compress-level` outside 1–22 is rejected and falls back to `1`.
+</Note>
+
+## Switching to Linear
+
+<Steps>
+  <Step title="Back up your world">
+    Copy the entire world folder (e.g. `world/`, `world_nether/`, `world_the_end/`) to a safe location before proceeding.
+  </Step>
+  <Step title="Convert region files">
+    Use the [LinearRegionFileFormatTools](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools) converter to transform existing `.mca` files into `.linear` files. This is done while the server is stopped.
+
+    ```bash
+    # Example conversion (refer to the tool's README for current usage)
+    java -jar LinearRegionFileFormatTools.jar convert world/region mca linear
+    ```
+  </Step>
+  <Step title="Update leaf-global.yml">
+    Set `region-format` to `LINEAR`:
+
+    ```yaml
+    misc:
+      region-format-settings:
+        region-format: LINEAR
+        linear-compress-level: 1
+    ```
+  </Step>
+  <Step title="Start the server">
+    New chunks will be written as `.linear` files. The server also recognises both `.mca` and `.linear` files during world upgrades and chunk loading.
+  </Step>
+</Steps>
+
+## Reverting to Anvil
+
+Converting back requires running the LinearRegionFileFormatTools converter in the opposite direction (`.linear` → `.mca`) while the server is stopped, then setting `region-format` back to `MCA`.
+
+<Warning>
+  This is not a lossless round-trip if any chunks were written in Linear format and then corrupted. Always keep your Anvil backup until you are confident the Linear world is healthy.
+</Warning>
+
+## Compatibility
+
+| Software | Status |
+|---|---|
+| Leaf | Full read/write support |
+| Other Paper forks | Generally not supported — do not copy Linear worlds to vanilla Paper |
+| Vanilla Minecraft server | Not supported |
+| World backup tools | Must be format-aware; tools that copy raw files work fine |
+
+<Note>
+  The Linear format support in Leaf is based on work from [LuminolMC/Luminol](https://github.com/LuminolMC/Luminol), [StupidCraft/LinearPurpur](https://github.com/StupidCraft/LinearPurpur), and [xymb-endcrystalme/LinearPaper](https://github.com/xymb-endcrystalme/LinearPaper).
+</Note>

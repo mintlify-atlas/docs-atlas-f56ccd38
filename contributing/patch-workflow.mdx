@@ -1,0 +1,322 @@
+---
+title: "Patch workflow"
+description: "How Leaf's patch-based development model works and how to add, modify, and rebase patches."
+---
+
+## Understanding patches
+
+Leaf's codebase is built on top of Paper using a git-based patch system. All changes live as commits inside two submodule-like directories:
+
+| Directory | Modifies |
+|---|---|
+| `Leaf-API` | `gale-api` / Paper-API |
+| `Leaf-Server` | `Gale` / Paper |
+
+Neither directory is a regular git repository in the traditional sense:
+
+- The `base` ref points to the unmodified upstream source before any Leaf patches are applied.
+- Every commit after `base` is a single patch.
+
+When you run `./gradlew rebuildPatches`, each of those commits is exported as a `.patch` file under `patches/`. Those `.patch` files are what you submit in a pull request.
+
+<Note>
+A basic understanding of git is required. If you are new to git, [the official tutorial](https://git-scm.com/docs/gittutorial) is a good starting point.
+</Note>
+
+## Adding a new patch
+
+<Steps>
+  <Step title="Make your changes">
+    Edit files inside `Leaf-Server` or `Leaf-API` (or both).
+  </Step>
+  <Step title="Stage the changes">
+    ```bash
+    git add .
+    ```
+  </Step>
+  <Step title="Commit with a descriptive message">
+    ```bash
+    git commit
+    ```
+
+    The commit message becomes the patch header. If your change is technical or non-obvious, add an explanation in the commit body — this becomes the patch note and helps maintainers understand the change months later without digging through GitHub history.
+  </Step>
+  <Step title="Rebuild patches">
+    From the root of the repository:
+
+    ```bash
+    ./gradlew rebuildPatches
+    ```
+  </Step>
+  <Step title="Submit a pull request">
+    PR the generated `.patch` file(s) back to the Leaf repository.
+  </Step>
+</Steps>
+
+## Modifying an existing patch
+
+<Tabs>
+  <Tab title="Method 1 — interactive rebase">
+    This method temporarily resets `HEAD` to the target commit so you can amend it directly.
+
+    <Warning>
+    While mid-rebase, you will not be able to compile unless you also reset the opposing module to a related commit. The module may not compile even then — this is a known limitation.
+    </Warning>
+
+    <Steps>
+      <Step title="Stash any in-progress work (if needed)">
+        ```bash
+        git stash
+        ```
+
+        Retrieve it later with `git stash pop`.
+      </Step>
+      <Step title="Start an interactive rebase from base">
+        ```bash
+        git rebase -i base
+        ```
+
+        Your editor will open showing all commits since `base`. If you see no menu at the bottom, you are in `vim` — run `:q!` to exit, then set `export EDITOR=nano` before retrying.
+      </Step>
+      <Step title="Mark the target commit for editing">
+        Change `pick` to `edit` for the one commit you want to modify. Only do this for **one commit at a time**, then save and close the editor.
+      </Step>
+      <Step title="Make your changes and stage them">
+        ```bash
+        git add .
+        ```
+      </Step>
+      <Step title="Amend the commit">
+        ```bash
+        git commit --amend
+        ```
+
+        You can also update the commit message and author here.
+      </Step>
+      <Step title="Finish the rebase">
+        ```bash
+        git rebase --continue
+        ```
+      </Step>
+      <Step title="Rebuild patches">
+        ```bash
+        ./gradlew rebuildPatches
+        ```
+      </Step>
+      <Step title="Submit a pull request">
+        PR the modified `.patch` file(s).
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Method 2 — fixup commits">
+    This method lets you stay at `HEAD` while you test your change, then squash it into the correct earlier commit. It is simpler when modifying a recent commit or making a small change.
+
+    <Tabs>
+      <Tab title="Automatic (recommended)">
+        <Steps>
+          <Step title="Make your change at HEAD">
+            Edit the files you need to change.
+          </Step>
+          <Step title="Create a fixup commit targeting the patch to fix">
+            ```bash
+            git commit -a --fixup <hashOfPatchToFix>
+            ```
+
+            Use `git log` or `git blame` to find the hash. You can also use the patch subject:
+
+            ```bash
+            git commit -a --fixup "Subject of patch name"
+            ```
+
+            Use `--squash` instead of `--fixup` if you also want to update the commit message.
+          </Step>
+          <Step title="Rebase with autosquash">
+            ```bash
+            git rebase -i --autosquash base
+            ```
+
+            Git will automatically move the fixup commit to the right position. Just save and close the editor.
+          </Step>
+          <Step title="Rebuild patches">
+            ```bash
+            ./gradlew rebuildPatches
+            ```
+          </Step>
+          <Step title="Submit a pull request">
+            PR the modified `.patch` file(s).
+          </Step>
+        </Steps>
+      </Tab>
+      <Tab title="Manual">
+        <Steps>
+          <Step title="Make your change at HEAD">
+            Edit the files you need to change.
+          </Step>
+          <Step title="Make a temporary commit">
+            The message does not matter for this commit.
+
+            ```bash
+            git add .
+            git commit
+            ```
+          </Step>
+          <Step title="Move the temporary commit via interactive rebase">
+            ```bash
+            git rebase -i base
+            ```
+
+            In the editor, cut your temporary commit and paste it immediately below the patch you want to modify.
+          </Step>
+          <Step title="Change the action for the temporary commit">
+            - `f` / `fixup` — merge changes into the patch, keep the original message.
+            - `s` / `squash` — merge changes and use your temporary commit's message.
+
+            Save and close the editor.
+          </Step>
+          <Step title="Rebuild patches">
+            ```bash
+            ./gradlew rebuildPatches
+            ```
+          </Step>
+          <Step title="Submit a pull request">
+            PR the modified `.patch` file(s).
+          </Step>
+        </Steps>
+      </Tab>
+    </Tabs>
+  </Tab>
+</Tabs>
+
+## Rebasing a PR against master
+
+These steps assume `origin` is your fork and `upstream` is the official Leaf repository.
+
+<Steps>
+  <Step title="Pull the latest master from upstream">
+    ```bash
+    git checkout master && git pull upstream master
+    ```
+  </Step>
+  <Step title="Rebase your branch onto master">
+    ```bash
+    git checkout patch-branch && git rebase master
+    ```
+  </Step>
+  <Step title="Apply updated patches">
+    ```bash
+    ./gradlew applyPatches
+    ```
+  </Step>
+  <Step title="Resolve any conflicts">
+    Fix merge conflicts in the affected files, stage them, and continue.
+  </Step>
+  <Step title="Ensure new patches are last (if your PR adds new patches)">
+    If your PR creates new patches rather than modifying existing ones, make sure those commits are the last ones in both `Leaf-Server` and `Leaf-API`. You can do this by either:
+
+    - Renaming the patch file with a high four-digit number (e.g. `9999-My-new-patch.patch`) and re-applying patches.
+    - Running `git rebase --interactive base` and moving your commits to the end.
+  </Step>
+  <Step title="Rebuild and force-push">
+    ```bash
+    ./gradlew rebuildPatches
+    git push --force
+    ```
+  </Step>
+</Steps>
+
+## Finding NMS (Minecraft server) files
+
+By default, Leaf only imports NMS files that have been modified by an upstream patch. If you need to edit a file that does not yet appear in `Leaf-Server`'s source tree:
+
+<Steps>
+  <Step title="Save any in-progress patches">
+    Run `./gradlew rebuildPatches` before continuing. Unsaved progress will be lost.
+  </Step>
+  <Step title="Identify the file name">
+    Browse the full list of available files at:
+
+    ```
+    ./Leaf-Server/.gradle/caches/paperweight/mc-dev-sources/net/minecraft/
+    ```
+
+    If you need to translate between Mojang-mapped and Spigot-mapped names, [MappingViewer](https://mappings.cephx.dev/) is a useful tool.
+  </Step>
+  <Step title="Add the file to the import list">
+    Open `./build-data/dev-imports.txt` and add your file following the instructions in that file.
+  </Step>
+  <Step title="Re-apply patches">
+    ```bash
+    ./gradlew applyPatches
+    ```
+  </Step>
+  <Step title="Make your changes">
+    The file will now be present in the source tree.
+  </Step>
+</Steps>
+
+<Warning>
+Do **not** commit changes to `dev-imports.txt`. The import is only needed to create the first patch that touches a file. Once your patch modifies the file, it will be imported automatically on subsequent `applyPatches` runs.
+
+Revert your change when done: `git checkout build-data/dev-imports.txt`
+</Warning>
+
+## Patch notes
+
+Add an explanation to your commit message body when the change is technical, complex, or requires context. This explanation is preserved in the `.patch` file as a patch note and helps maintainers understand the change during future version updates without having to search through PR history.
+
+Example of a well-annotated patch header:
+
+```patch
+From 02abc033533f70ef3165a97bfda3f5c2fa58633a Mon Sep 17 00:00:00 2001
+From: Shane Freeder <theboyetronic@gmail.com>
+Date: Sun, 15 Oct 2017 00:29:07 +0100
+Subject: [PATCH] revert serverside behavior of keepalives
+
+This patch intends to bump up the time that a client has to reply to the
+server back to 30 seconds as per pre 1.12.2, which allowed clients
+more than enough time to reply potentially allowing them to be less
+temperamental due to lag spikes on the network thread, e.g. that caused
+by plugins that are interacting with netty.
+
+We also add a system property to allow people to tweak how long the server
+will wait for a reply. There is a compromise here between lower and higher
+values, lower values will mean that dead connections can be closed sooner,
+whereas higher values will make this less sensitive to issues such as spikes
+from networking or during connections flood of chunk packets on slower clients,
+ at the cost of dead connections being kept open for longer.
+```
+
+## Access transformers
+
+If you need to access a private or package-private field, method, or class in vanilla or CraftBukkit code, Leaf supports access transformers (ATs).
+
+Add your ATs to `build-data/paper.at` and run `./gradlew applyPatches` to apply them. The format is documented in the [Forge AT reference](https://mcforge.readthedocs.io/en/latest/advanced/accesstransformers/#access-modifiers).
+
+<Warning>
+Do **not** commit changes to `build-data/paper.at` directly. Instead, include the AT declarations inside the commit message of the patch that requires them, under an `== AT ==` header placed before any `Co-authored-by` lines.
+</Warning>
+
+After running `./gradlew rebuildPatches`, the AT section will be embedded in the patch file automatically:
+
+```patch
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jake Potrebic <jake.m.potrebic@gmail.com>
+Date: Wed, 8 Jun 2022 22:20:16 -0700
+Subject: [PATCH] Paper config files
+
+This patch adds Paper configuration files.
+
+== AT ==
+public org.spigotmc.SpigotWorldConfig getBoolean(Ljava/lang/String;Z)Z
+public net.minecraft.world.level.NaturalSpawner SPAWNING_CATEGORIES
+
+Co-authored-by: Jason Penilla <11360596+jpenilla@users.noreply.github.com>
+```
+
+## Skipping CI for non-code commits
+
+Add `[ci skip]` to the start of your commit subject for changes that do not require a build (e.g. `README.md`, `CONTRIBUTING.md`, `LICENSE.md`):
+
+```
+[ci skip] Update README with new download link
+```

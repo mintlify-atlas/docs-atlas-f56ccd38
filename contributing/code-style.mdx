@@ -1,0 +1,130 @@
+---
+title: "Code style guide"
+description: "Formatting rules, marking conventions, and coding standards for Leaf contributions."
+---
+
+## Marking Leaf changes
+
+All modifications to files not created by the current patch must be marked with a comment identifying them as Leaf changes. The one exception is javadoc comments, which should not carry these markers.
+
+| Case | Comment format |
+|---|---|
+| Single-line change | `// Leaf - <description>` at the end of the line |
+| Start of a multi-line change | `// Leaf start - <description>` |
+| End of a multi-line change | `// Leaf end - <description>` |
+
+The description should explain the reason for the change, what it replaced, or what it does. You can add additional detail after a `;` or on the following line.
+
+### Example
+
+```java
+entity.getWorld().dontBeStupid(); // Leaf - Was beStupid(), which is bad
+entity.getFriends().forEach(Entity::explode);
+entity.updateFriends();
+
+// Leaf start - Use plugin-set spawn
+// entity.getWorld().explode(entity.getWorld().getSpawn());
+Location spawnLocation = ((CraftWorld)entity.getWorld()).getSpawnLocation();
+entity.getWorld().explode(new BlockPosition(spawnLocation.getX(), spawnLocation.getY(), spawnLocation.getZ()));
+// Leaf end - Use plugin-set spawn
+```
+
+## Java style
+
+Leaf generally follows Oracle/IDE-default Java style with the following notes:
+
+- **Line length:** 80 characters is a soft limit. Going over is acceptable when it improves readability. Spigot-related files are a common exception where the limit is stricter.
+- **Surrounding code:** When in doubt, match the style of the code around your change.
+- **`var` keyword:** Avoid it. `var` makes patch files harder to review and can cause confusion during version updates when return types change. The only exception is a line that would otherwise be unreasonably long or filled with deeply nested generics where the base type is already obvious from context.
+
+## Imports
+
+When patching a file not created by the current patch, use the fully qualified class name (FQN) instead of adding a new `import` statement.
+
+```java
+import org.bukkit.event.Event;
+// don't add import here, use FQN like below
+
+public class SomeEvent extends Event {
+    public final org.bukkit.Location newLocation; // Leaf - add location
+}
+```
+
+If you use a type a significant number of times in the same file, you may add an import with a comment explaining why. For infrequent use, the FQN is preferred — import conflicts are a common source of patch merge failures.
+
+## Obfuscation helpers
+
+For unmapped local variables or poorly named method parameters, use an obfuscation helper comment to give the variable a readable alias. This makes the code easier to maintain across version updates.
+
+```java
+double d0 = entity.getX(); final double fromX = d0; // Leaf - OBFHELPER
+// ...
+this.someMethod(fromX); // Leaf
+```
+
+The helper should be easy for the JVM to inline. Use your judgment — the goal is readability and maintainability.
+
+## Configuration
+
+Add new configurable values to either `GlobalConfiguration` or `WorldConfiguration` (in the `io.papermc.paper.configuration` package):
+
+- Use `GlobalConfiguration` for values that must be the same across all worlds.
+- Use `WorldConfiguration` for values that can differ per world. **World-level config is preferred whenever possible.**
+
+Check whether an existing inner class (category) in the configuration file already fits your new option before creating a new one.
+
+```java
+public class GlobalConfiguration {
+    // other sections
+    public class Misc extends ConfigurationPart {
+        // other settings
+        public boolean lagCompensateBlockBreaking = true;
+        public boolean useDimensionTypeForCustomSpawners = false;
+        public int maxNumOfPlayers = 20; // This is the new setting
+    }
+}
+```
+
+The field type becomes the setting type; the initial value is the default. The setting name defaults to the snake-case of the field name — `maxNumOfPlayers` becomes `misc.max-num-of-players`. Use the `@Setting` annotation to override the name if needed.
+
+### Accessing config values
+
+**Global config:**
+
+```java
+int maxPlayers = GlobalConfiguration.get().misc.maxNumOfPlayers;
+```
+
+Use the fully qualified class name `io.papermc.paper.configuration.GlobalConfiguration` since it is not imported in most files.
+
+**World config** (requires a `net.minecraft.world.level.Level` instance):
+
+```java
+int maxPlayers = level.paperConfig().misc.maxNumOfPlayers;
+```
+
+### Committing config changes
+
+All changes to `GlobalConfiguration` and `WorldConfiguration` must be included in the same commit that introduces the feature using them. Use an interactive rebase or fixup to apply the config changes to the correct commit, then add a separate commit that contains the logic consuming the new option.
+
+## Testing
+
+### Paper test plugin
+
+The Paper project includes a `test-plugin` module. Enable it in `test-plugin.settings.gradle.kts` (generated after running Gradle at least once), then start a dev server with your changes loaded:
+
+```bash
+./gradlew runDev
+```
+
+### External plugin testing
+
+To test against an external plugin, publish the Leaf API and server to your local Maven repository:
+
+```bash
+./gradlew publishToMavenLocal
+```
+
+**Gradle plugin:** add `mavenLocal()` as a repository above any remote Leaf repository, since Gradle resolves repositories in order. Remove `mavenLocal()` when you are done — see the [Gradle docs](https://docs.gradle.org/current/userguide/declaring_repositories.html#sec:case-for-maven-local) for why keeping it permanently is discouraged.
+
+**Maven plugin:** if you later switch back to the remote Leaf-API, remove the locally published jar from your Maven local repository to avoid stale artifacts.

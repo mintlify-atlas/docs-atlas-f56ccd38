@@ -1,0 +1,137 @@
+---
+title: "Async Configuration"
+description: "Configure Leaf's asynchronous subsystems: pathfinding, mob spawning, chunk sending, player data saving, entity tracking, and parallel world ticking."
+---
+
+All options in this section live under the `async` key in `config/leaf-global.yml`.
+
+---
+
+## Async pathfinding
+
+Key path: `async.async-pathfinding`
+
+Offloads entity pathfinding calculations to a dedicated thread pool, reducing main-thread pressure on servers with many moving entities.
+
+<ParamField path="async.async-pathfinding.enabled" type="boolean" default="false">
+  Enable asynchronous pathfinding. When disabled all other options in this section have no effect.
+</ParamField>
+
+<ParamField path="async.async-pathfinding.max-threads" type="int" default="0">
+  Maximum number of threads in the pathfinding pool. `0` (or any value ≤ 0) auto-selects `max(availableProcessors / 4, 1)`. Set to `0` to use the automatic value.
+</ParamField>
+
+<ParamField path="async.async-pathfinding.keepalive" type="int" default="60">
+  Idle thread keepalive time in seconds. Threads that have been idle for longer than this value are terminated.
+</ParamField>
+
+<ParamField path="async.async-pathfinding.queue-size" type="int" default="0">
+  Maximum number of queued pathfinding tasks. `0` (or any value ≤ 0) auto-selects `maxThreads * 256`.
+</ParamField>
+
+<ParamField path="async.async-pathfinding.reject-policy" type="string" default="FLUSH_ALL">
+  Policy applied when the queue is full and a new task is submitted.
+
+  - `FLUSH_ALL` — All pending tasks are flushed to the server thread. The default when the machine has ≥ 12 processors and the queue size is ≥ 512.
+  - `CALLER_RUNS` — Only the newly submitted task runs on the server thread.
+</ParamField>
+
+---
+
+## Async mob spawning
+
+Key path: `async.async-mob-spawning`
+
+Offloads expensive mob spawning calculations to a background thread. The actual entity spawning still happens on the main thread; only the prerequisite calculations are moved.
+
+<ParamField path="async.async-mob-spawning.enabled" type="boolean" default="true">
+  Enable asynchronous mob spawning calculations. Can improve performance by up to 15% on servers with many entities. Requires Paper's `per-player-mob-spawns` to be set to `true`.
+</ParamField>
+
+<Note>
+This option is read only once at startup and cannot be changed by `/leaf reload`.
+</Note>
+
+---
+
+## Async chunk send
+
+Key path: `async.async-chunk-send`
+
+Moves chunk packet preparation and transmission off the main thread. Most effective when many players are loading chunks simultaneously.
+
+<ParamField path="async.async-chunk-send.enabled" type="boolean" default="false">
+  Enable asynchronous chunk packet preparation and sending.
+</ParamField>
+
+<Note>
+This option is read only once at startup and cannot be changed by `/leaf reload`.
+</Note>
+
+---
+
+## Async player data save
+
+Key path: `async.async-playerdata-save`
+
+Saves player data files asynchronously to avoid stalling the main thread during player disconnects or periodic saves.
+
+<ParamField path="async.async-playerdata-save.enabled" type="boolean" default="false">
+  Enable asynchronous player data saving.
+</ParamField>
+
+---
+
+## Async entity tracker
+
+Key path: `async.async-entity-tracker`
+
+<Warning>
+This is an **experimental** feature. Enable with caution and test thoroughly before using in production.
+</Warning>
+
+Tracks entities asynchronously. Provides the most benefit in scenarios where large numbers of entities are clustered in a small area.
+
+<ParamField path="async.async-entity-tracker.enabled" type="boolean" default="false">
+  Enable asynchronous entity tracking.
+</ParamField>
+
+<ParamField path="async.async-entity-tracker.threads" type="int" default="0">
+  Number of threads used for entity tracking. `0` (or any value ≤ 0) auto-selects `min(availableProcessors, 4)`, with a minimum of 1.
+</ParamField>
+
+<Note>
+This option is read only once at startup and cannot be changed by `/leaf reload`.
+</Note>
+
+---
+
+## Parallel world ticking
+
+Key path: `async.parallel-world-ticking`
+
+<Warning>
+This is an **experimental** feature ported from SparklyPaper. It can significantly improve CPU utilisation on multi-core machines but may introduce subtle bugs. Test carefully.
+</Warning>
+
+Ticks multiple worlds in parallel rather than sequentially on the main thread.
+
+<ParamField path="async.parallel-world-ticking.enabled" type="boolean" default="false">
+  Enable parallel world ticking.
+</ParamField>
+
+<ParamField path="async.parallel-world-ticking.threads" type="int" default="8">
+  Number of threads to use for parallel ticking. Values ≤ 0 are treated as `8`. Only applies when `enabled` is `true`.
+</ParamField>
+
+<ParamField path="async.parallel-world-ticking.log-container-creation-stacktraces" type="boolean" default="false">
+  Log stack traces when parallel containers are created. Useful for debugging but very verbose. Only takes effect when `enabled` is `true`.
+</ParamField>
+
+<ParamField path="async.parallel-world-ticking.disable-hard-throw" type="boolean" default="false">
+  Suppress hard errors caused by unsafe cross-thread access. Only takes effect when `enabled` is `true`. Enabling this may mask real concurrency bugs.
+</ParamField>
+
+<ParamField path="async.parallel-world-ticking.async-unsafe-read-handling" type="string" default="DISABLED">
+  Controls how unsafe reads from async threads are handled. Accepted values depend on the `UnsafeReadPolicy` enum in the Leaf source (`DISABLED`, `BUFFERED`, etc.). Use `BUFFERED` if you previously used the deprecated `run-async-tasks-sync: true` option.
+</ParamField>

@@ -1,97 +1,67 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Leaf — High-Performance Minecraft Server"
+description: "A Paper fork focused on performance, vanilla behavior, and stability. Drop in Leaf and get async optimizations, extensive configurability, and full plugin compatibility."
 ---
 
-## Setting up
+Leaf is a [Paper](https://papermc.io/) fork designed to give Minecraft server operators the best of both worlds: the rich plugin ecosystem of Paper with advanced async optimizations, multithreaded systems, and deep configurability — without sacrificing vanilla behavior or plugin compatibility.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/getting-started/installation">
+    Download and set up Leaf on your server in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Migrating from Paper/Purpur" icon="arrow-right-arrow-left" href="/getting-started/migration">
+    Switch from another server software with zero plugin breakage.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Configuration" icon="sliders" href="/configuration/overview">
+    Explore every configurable option in Leaf's YAML files.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Performance Features" icon="gauge-high" href="/features/performance-optimizations">
+    Learn what makes Leaf fast and how to tune it for your hardware.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Why Leaf?
 
-Everything you need to create world-class documentation.
+Leaf targets server operators who need high player counts or heavy mob loads without compromising on vanilla-like gameplay. Key highlights:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Async Systems" icon="microchip" href="/features/async-systems">
+    Pathfinding, mob spawning, entity tracking, and chunk sending all run off the main thread.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Parallel World Ticking" icon="layer-group" href="/features/async-systems">
+    Worlds tick concurrently across CPU cores for maximum throughput.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Mod Protocol Support" icon="plug" href="/features/mod-protocol">
+    Native support for ViaVersion, Geyser, and other protocol mods.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Sentry Integration" icon="bug" href="/features/sentry-integration">
+    Track every server error in real time with Sentry error monitoring.
   </Card>
-</Columns>
+  <Card title="Linear Region Format" icon="hard-drive" href="/features/linear-region-format">
+    Save significant disk space with the linear world storage format.
+  </Card>
+  <Card title="Plugin Compatible" icon="puzzle-piece" href="/getting-started/migration">
+    Fully compatible with all Spigot and Paper plugins — no changes needed.
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Get started
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Download Leaf">
+    Grab the latest build from [GitHub Releases](https://github.com/Winds-Studio/Leaf/releases) or the [Leaf website](https://www.leafmc.one/download).
+  </Step>
+  <Step title="Replace your server JAR">
+    Stop your server, swap in the Leaf JAR, and start it back up. All your plugins and worlds carry over automatically.
+  </Step>
+  <Step title="Review leaf-global.yml">
+    Check the generated `config/leaf-global.yml` and enable the async features that fit your workload.
+  </Step>
+  <Step title="Monitor and tune">
+    Use the built-in `/leaf mspt` command and optional Sentry integration to profile and fine-tune your setup.
+  </Step>
+</Steps>
+
+<Note>
+  Always take a full server backup before switching to a new server software. Leaf modifies region storage and configuration files on first run.
+</Note>

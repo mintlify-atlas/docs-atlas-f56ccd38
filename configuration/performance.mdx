@@ -1,0 +1,398 @@
+---
+title: "Performance Configuration"
+description: "Fine-tune Leaf's performance optimisations: entity AI, mob spawning, random ticks, virtual threads, hoppers, and more."
+---
+
+All options in this section live under the `performance` key in `config/leaf-global.yml`.
+
+---
+
+## Dynamic activation of brain (DAB)
+
+Key path: `performance.dab`
+
+Reduces how often distant entities process their AI goals and behaviours. The further an entity is from a player, the less frequently it ticks.
+
+<ParamField path="performance.dab.enabled" type="boolean" default="false">
+  Enable dynamic activation of brain.
+</ParamField>
+
+<ParamField path="performance.dab.start-distance" type="int" default="12">
+  Distance in blocks from the nearest player at which DAB begins to apply.
+</ParamField>
+
+<ParamField path="performance.dab.max-tick-freq" type="int" default="20">
+  How often (in ticks) the furthest-away entities are processed. `20` means once per second at maximum distance.
+</ParamField>
+
+<ParamField path="performance.dab.activation-dist-mod" type="int" default="8">
+  Controls how steeply distance reduces tick frequency. The tick frequency is calculated as `(distanceToPlayer²) / (2^value)`. Lower values tick distant entities less often; higher values tick them more often.
+</ParamField>
+
+<ParamField path="performance.dab.dont-enable-if-in-water" type="boolean" default="false">
+  When `true`, non-aquatic entities that are in water are excluded from DAB. This prevents distant land mobs from drowning due to reduced AI ticks.
+</ParamField>
+
+<ParamField path="performance.dab.blacklisted-entities" type="list" default='["villager","axolotl","hoglin","zombified_piglin","goat"]'>
+  Entity type IDs that are never subject to DAB. Accepts both `example` and `minecraft:example` formats.
+</ParamField>
+
+---
+
+## Entity goal throttling
+
+Key path: `performance.entity-goal.start-tick-chance`
+
+Reduces how often specific entity goal selectors start evaluation. A value of `-1` disables the throttle (vanilla behaviour). Positive integers set an interval (in ticks) between evaluations.
+
+<ParamField path="performance.entity-goal.start-tick-chance.nearest-attackable-target" type="int" default="-1">
+  Throttle interval for the `NearestAttackableTarget` goal. `-1` disables throttling.
+</ParamField>
+
+<ParamField path="performance.entity-goal.start-tick-chance.follow-parent" type="int" default="-1">
+  Throttle interval for the `FollowParent` goal. `-1` disables throttling.
+</ParamField>
+
+<ParamField path="performance.entity-goal.start-tick-chance.avoid-entity" type="int" default="-1">
+  Throttle interval for the `AvoidEntity` goal. `-1` disables throttling.
+</ParamField>
+
+<ParamField path="performance.entity-goal.start-tick-chance.temptation" type="int" default="-1">
+  Throttle interval for the `Tempt` goal. `-1` disables throttling.
+</ParamField>
+
+<ParamField path="performance.entity-goal.start-tick-chance.enderman-look-for-player" type="int" default="-1">
+  Throttle interval for the Enderman look-for-player goal. `-1` disables throttling.
+</ParamField>
+
+---
+
+## Optimise mob despawn
+
+Key path: `performance.optimize-mob-despawn`
+
+<Warning>
+This is an **experimental** option. Enabling FMA JVM support (`-XX:+UseFMA`) is recommended for best results.
+</Warning>
+
+<ParamField path="performance.optimize-mob-despawn" type="boolean" default="false">
+  Enable an optimised mob despawn algorithm that reduces the cost of scanning for despawnable entities each tick.
+</ParamField>
+
+---
+
+## Throttle mob spawning
+
+Key path: `performance.throttle-mob-spawning`
+
+Skips natural mob spawning attempts for chunks that have repeatedly failed to spawn anything. Per-category thresholds control when throttling kicks in.
+
+<ParamField path="performance.throttle-mob-spawning.enabled" type="boolean" default="false">
+  Enable mob spawning throttling.
+</ParamField>
+
+Each mob category (e.g. `monster`, `creature`, `ambient`, `water_creature`, `underground_water_creature`, `water_ambient`, `misc`, `axolotls`) has two sub-keys:
+
+<ParamField path="performance.throttle-mob-spawning.<category>.min-failed" type="int" default="8">
+  Minimum number of consecutive failed spawn attempts before this chunk is eligible for throttling. `-1` disables the threshold.
+</ParamField>
+
+<ParamField path="performance.throttle-mob-spawning.<category>.spawn-chance" type="double" default="25.0">
+  Percentage chance (0–100) that a throttled chunk is skipped on any given spawn attempt.
+</ParamField>
+
+---
+
+## Optimize random tick
+
+Key path: `performance.optimize-random-tick`
+
+<Warning>
+This is an **experimental** option.
+</Warning>
+
+<ParamField path="performance.optimize-random-tick" type="boolean" default="false">
+  Enable an optimised random block tick algorithm. Ported from older Leaf optimisations; was previously named `optimise-random-tick`.
+</ParamField>
+
+---
+
+## Only tick items in hand
+
+Key path: `performance.only-tick-items-in-hand`
+
+<ParamField path="performance.only-tick-items-in-hand" type="boolean" default="false">
+  When `true`, only items held in the main hand and offhand are ticked each game tick, rather than every item in every player's inventory.
+</ParamField>
+
+---
+
+## Optimise block entities
+
+Key path: `performance.optimize-block-entities`
+
+<ParamField path="performance.optimize-block-entities" type="boolean" default="true">
+  Enable optimised block entity (tile entity) iteration. Reduces overhead when many block entities are present. Previously named `optimise-block-entities`.
+</ParamField>
+
+---
+
+## Optimize player movement
+
+Key path: `performance.optimize-player-movement`
+
+<ParamField path="performance.optimize-player-movement" type="boolean" default="true">
+  Skip unnecessary edge checks and avoid redundant view-distance updates during player movement processing.
+</ParamField>
+
+---
+
+## Faster random generator
+
+Key path: `performance.faster-random-generator`
+
+Replaces Java's default `Random` with an Xoroshiro128++ generator for significantly faster random number generation.
+
+<ParamField path="performance.faster-random-generator.enabled" type="boolean" default="false">
+  Enable the faster random generator. Requires a JVM that supports `Xoroshiro128PlusPlus`. If the JVM does not support it, Leaf falls back to the legacy source automatically.
+</ParamField>
+
+<ParamField path="performance.faster-random-generator.enable-for-worldgen" type="boolean" default="false">
+  Also use the faster generator during world generation. **This changes world generation output** and will produce different chunk layouts compared to vanilla.
+</ParamField>
+
+<ParamField path="performance.faster-random-generator.warn-for-slime-chunk" type="boolean" default="true">
+  Print a warning at startup when the faster generator is enabled but `use-legacy-random-for-slime-chunk` is `false`, because slime chunk positions will differ from vanilla.
+</ParamField>
+
+<ParamField path="performance.faster-random-generator.use-legacy-random-for-slime-chunk" type="boolean" default="false">
+  Use the vanilla `LegacyRandomSource` for slime chunk calculation only, so slime farm locations remain unchanged even when the faster generator is active elsewhere.
+</ParamField>
+
+---
+
+## Fast biome manager seed obfuscation
+
+Key path: `performance.fast-biome-manager-seed-obfuscation`
+
+<ParamField path="performance.fast-biome-manager-seed-obfuscation.enabled" type="boolean" default="false">
+  Replace the vanilla SHA-256 seed obfuscation used in `BiomeManager` with XXHash for a cheaper computation.
+</ParamField>
+
+<ParamField path="performance.fast-biome-manager-seed-obfuscation.seed-obfuscation-key" type="long" default="(random)">
+  The obfuscation key used by XXHash. A random value is chosen at first startup. Changing this value will alter biome calculations. This path is hidden from Spark profiler output.
+</ParamField>
+
+---
+
+## Faster structure generation future sequencing
+
+Key path: `performance.faster-structure-gen-future-sequencing`
+
+<ParamField path="performance.faster-structure-gen-future-sequencing" type="boolean" default="true">
+  Enable faster future-sequencing for structure generation tasks. May cause a non-deterministic ordering of composed future tasks, but is safe for normal server use.
+</ParamField>
+
+---
+
+## Skip AI for non-aware mobs
+
+Key path: `performance.skip-ai-for-non-aware-mob`
+
+<ParamField path="performance.skip-ai-for-non-aware-mob" type="boolean" default="true">
+  Skip full AI processing for mobs that are not "aware" (i.e. have no nearby players and are not in any active goal). Reduces CPU usage on servers with many idle mobs.
+</ParamField>
+
+---
+
+## Skip inactive entity for execute command
+
+Key path: `performance.datapack.skip-inactive-entity-for-execute-command`
+
+<ParamField path="performance.datapack.skip-inactive-entity-for-execute-command" type="boolean" default="false">
+  When `true`, the `/execute as @e` selector skips entities that are currently inactive (not being ticked). Improves performance on servers that run heavy datapack function loops.
+</ParamField>
+
+---
+
+## Skip map item data updates
+
+Key path: `performance.skip-map-item-data-updates-if-map-does-not-have-craftmaprenderer`
+
+<ParamField path="performance.skip-map-item-data-updates-if-map-does-not-have-craftmaprenderer" type="boolean" default="true">
+  Skip per-tick map data updates for map items that do not have an active `CraftMapRenderer`. Most map items in players' inventories fall into this category, so this is safe to leave enabled.
+</ParamField>
+
+---
+
+## Throttle hopper when full
+
+Key path: `performance.throttle-hopper-when-full`
+
+<ParamField path="performance.throttle-hopper-when-full.enabled" type="boolean" default="false">
+  When the target container of a hopper is full, throttle the hopper instead of checking every tick.
+</ParamField>
+
+<ParamField path="performance.throttle-hopper-when-full.skip-ticks" type="int" default="8">
+  Number of ticks to wait before the hopper checks its target container again after being throttled.
+</ParamField>
+
+---
+
+## Virtual threads
+
+Leaf can use JDK 21 virtual threads (Project Loom) for several executors to reduce platform-thread overhead.
+
+<ParamField path="performance.use-virtual-thread-for-async-scheduler" type="boolean" default="false">
+  Use virtual threads for the Bukkit `CraftAsyncScheduler` (plugin async tasks).
+</ParamField>
+
+<ParamField path="performance.use-virtual-thread-for-async-chat-executor" type="boolean" default="true">
+  Use virtual threads for the async chat executor.
+</ParamField>
+
+<ParamField path="performance.use-virtual-thread-for-profile-executor" type="boolean" default="false">
+  Use virtual threads for the profile lookup executor (e.g. fetching skins).
+</ParamField>
+
+<ParamField path="performance.use-virtual-thread-for-user-authenticator" type="boolean" default="true">
+  Use virtual threads for the user authentication executor.
+</ParamField>
+
+---
+
+## Cache biome lookups
+
+Key path: `performance.cache-biome`
+
+<ParamField path="performance.cache-biome.enabled" type="boolean" default="false">
+  Enable biome lookup caching.
+</ParamField>
+
+<ParamField path="performance.cache-biome.mob-spawning" type="boolean" default="false">
+  Cache biome lookups during mob spawning checks.
+</ParamField>
+
+<ParamField path="performance.cache-biome.advancements" type="boolean" default="false">
+  Cache biome lookups during advancement checks.
+</ParamField>
+
+---
+
+## Reduce packets
+
+Key path: `performance.reduce-packets`
+
+<ParamField path="performance.reduce-packets.reduce-entity-move-packets" type="boolean" default="false">
+  Suppress entity move packets when the movement delta is negligibly small.
+</ParamField>
+
+<ParamField path="performance.reduce-packets.reduce-entity-motion-packets" type="boolean" default="false">
+  Filter `SetEntityMotion` packets to avoid sending unnecessary velocity updates.
+</ParamField>
+
+<ParamField path="performance.reduce-packets.disable-useless-particles" type="boolean" default="false">
+  Suppress particle packets that would have no visible effect on clients.
+</ParamField>
+
+---
+
+## Don't save entity
+
+Key path: `performance.dont-save-entity`
+
+<ParamField path="performance.dont-save-entity.dont-save-primed-tnt" type="boolean" default="false">
+  Do not persist primed TNT entities when a chunk unloads. Useful for technical/redstone servers to prevent machines from exploding after a player disconnect.
+</ParamField>
+
+<ParamField path="performance.dont-save-entity.dont-save-falling-block" type="boolean" default="false">
+  Do not persist falling block entities when a chunk unloads.
+</ParamField>
+
+---
+
+## Despawn time
+
+Key path: `performance.despawn-time`
+
+<ParamField path="performance.despawn-time.proactive-weak-loading-despawn" type="boolean" default="false">
+  **Experimental.** Proactively check and despawn entities in weak-loaded chunks rather than waiting for the standard despawn cycle.
+</ParamField>
+
+---
+
+## Optimise no-action time
+
+Key path: `performance.optimize-no-action-time`
+
+<ParamField path="performance.optimize-no-action-time.disable-light-check" type="boolean" default="false">
+  **Experimental.** Disable the light level check that normally resets an entity's no-action timer. Can slightly improve performance at the cost of some mob behavioural accuracy.
+</ParamField>
+
+---
+
+## Optimise waypoint
+
+Key path: `performance.optimize-waypoint`
+
+<Warning>
+This is an **experimental** option.
+</Warning>
+
+<ParamField path="performance.optimize-waypoint" type="boolean" default="false">
+  Enable waypoint optimisation for entity pathfinding.
+</ParamField>
+
+---
+
+## Optimised powered rails
+
+Key path: `performance.optimized-powered-rails`
+
+<ParamField path="performance.optimized-powered-rails" type="boolean" default="false">
+  Use an optimised powered-rail implementation based on the [RailOptimization](https://github.com/FxMorin/RailOptimization) mod by FxMorin.
+</ParamField>
+
+---
+
+## Reuse random ticking BlockPos
+
+Key path: `performance.reuse-random-ticking-blockpos`
+
+<Warning>
+This is an **experimental** option. Disable if you observe position-related anomalies in block ticking.
+</Warning>
+
+<ParamField path="performance.reuse-random-ticking-blockpos" type="boolean" default="false">
+  Reuse a mutable `BlockPos` instance during random block ticking to reduce object allocation. May conflict with certain plugins.
+</ParamField>
+
+---
+
+## Cache Minecraft-to-Bukkit entity type conversion
+
+Key path: `performance.enable-cached-minecraft-to-bukkit-entitytype-convert`
+
+<ParamField path="performance.enable-cached-minecraft-to-bukkit-entitytype-convert" type="boolean" default="true">
+  Cache the result of the expensive `CraftEntityType#minecraftToBukkit` call so repeated lookups for the same entity type are instant.
+</ParamField>
+
+---
+
+## Create snapshot on retrieving BlockState
+
+Key path: `performance.create-snapshot-on-retrieving-blockstate`
+
+<ParamField path="performance.create-snapshot-on-retrieving-blockstate" type="boolean" default="true">
+  When `true`, block state retrievals via the Bukkit API create a snapshot (safe copy) of the tile entity's NBT data, matching vanilla Paper behaviour. Disable only if you understand the thread-safety implications.
+</ParamField>
+
+---
+
+## Check survival before growth
+
+Key path: `performance.check-survival-before-growth`
+
+<ParamField path="performance.check-survival-before-growth.cactus-check-survival" type="boolean" default="false">
+  Check whether a cactus can survive in its current position before allowing it to grow. Avoids unnecessary block update cascades when cactus growth would immediately destroy the new block.
+</ParamField>

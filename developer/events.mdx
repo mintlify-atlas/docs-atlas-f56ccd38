@@ -1,0 +1,123 @@
+---
+title: "Leaf events"
+description: "Reference for all custom events introduced by the Leaf API: BlockExplosionHitEvent and PlayerInventoryOverflowEvent."
+---
+
+Leaf adds two events to the standard Bukkit/Paper event system. Both live under the `org.dreeam.leaf.event` package tree and follow the same listener registration pattern as any other Bukkit event.
+
+---
+
+## `BlockExplosionHitEvent`
+
+**Package:** `org.dreeam.leaf.event`  
+**Superclass:** `org.bukkit.event.block.BlockEvent`  
+**Implements:** `org.bukkit.event.Cancellable`
+
+Fired when a block processes its explosion hit actions — that is, when an explosion resolves what happens to a specific block it has hit. Cancelling the event prevents the block from executing those actions.
+
+### Methods
+
+<ParamField path="return" type="Block">
+  `getBlock()` — the block being hit by the explosion (inherited from `BlockEvent`).
+</ParamField>
+
+<ParamField path="return" type="Entity">
+  `getSource()` — the `Entity` responsible for the explosion.
+</ParamField>
+
+<ParamField path="return" type="ExplosionResult">
+  `getResult()` — the `ExplosionResult` describing what the explosion does to the block (e.g. `DESTROY`, `KEEP`, `TRIGGER_BLOCK`).
+</ParamField>
+
+<ParamField path="return" type="boolean">
+  `isCancelled()` — `true` if the event has been cancelled.
+</ParamField>
+
+<ParamField path="body.cancel" type="boolean" required>
+  `setCancelled(boolean)` — pass `true` to prevent the block from executing its explosion hit actions.
+</ParamField>
+
+### Usage example
+
+```java
+import org.bukkit.Material;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.dreeam.leaf.event.BlockExplosionHitEvent;
+
+public class ExplosionProtectionListener implements Listener {
+
+    @EventHandler
+    public void onBlockExplosionHit(BlockExplosionHitEvent event) {
+        // Prevent explosions from affecting obsidian
+        if (event.getBlock().getType() == Material.OBSIDIAN) {
+            event.setCancelled(true);
+        }
+    }
+}
+```
+
+Register the listener as you would any other Bukkit listener:
+
+```java
+getServer().getPluginManager().registerEvents(new ExplosionProtectionListener(), this);
+```
+
+---
+
+## `PlayerInventoryOverflowEvent`
+
+**Package:** `org.dreeam.leaf.event.player`  
+**Superclass:** `org.bukkit.event.player.PlayerEvent`
+
+Fired when a call to `Inventory.addItem(ItemStack...)` on a player's inventory results in leftover items that could not be inserted because the inventory was full.
+
+<Warning>
+  Using this event is generally the least efficient approach to handling overflow items. Prefer checking the return value of `Inventory.addItem()` directly, which returns a `Map` of items that could not be added. This event exists for cases where you cannot control the `addItem` call site. See [Paper issue #11886](https://github.com/PaperMC/Paper/issues/11886) for background.
+</Warning>
+
+### Methods
+
+<ParamField path="return" type="Player">
+  `getPlayer()` — the player whose inventory overflowed (inherited from `PlayerEvent`).
+</ParamField>
+
+<ParamField path="return" type="Inventory">
+  `getPlayerInventory()` — the full player inventory.
+</ParamField>
+
+<ParamField path="return" type="Map<Integer, ItemStack>">
+  `getOverflowItemStacks()` — the items that could not be added, keyed by their original slot index from the `addItem` call.
+</ParamField>
+
+### Usage example
+
+```java
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.inventory.ItemStack;
+import org.dreeam.leaf.event.player.PlayerInventoryOverflowEvent;
+
+import java.util.Map;
+
+public class InventoryOverflowListener implements Listener {
+
+    @EventHandler
+    public void onInventoryOverflow(PlayerInventoryOverflowEvent event) {
+        Player player = event.getPlayer();
+        Map<Integer, ItemStack> overflow = event.getOverflowItemStacks();
+
+        // Drop overflow items at the player's location instead of losing them
+        for (ItemStack item : overflow.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), item);
+        }
+
+        player.sendMessage("Your inventory is full — items were dropped at your feet.");
+    }
+}
+```
+
+<Tip>
+  If you control the code that calls `addItem()`, handle the returned map directly rather than listening for this event. The event fires after the fact and does not let you modify which items overflow.
+</Tip>

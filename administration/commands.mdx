@@ -1,0 +1,110 @@
+---
+title: "Server commands"
+description: "Reference for all commands added by Leaf, including permissions and usage."
+---
+
+Leaf registers a single top-level command, `/leaf`, with subcommands for the most common administrative tasks. All other Paper, Spigot, and Bukkit commands remain available unchanged.
+
+## `/leaf` — the Leaf command
+
+**Base permission:** `leaf.command.leaf` (OP by default)
+
+Running `/leaf` without a subcommand prints a usage message listing every subcommand the sender has permission to use.
+
+### Subcommand reference
+
+| Subcommand | Alias | Permission | Default | Description |
+|---|---|---|---|---|
+| `reload` | — | `leaf.command.leaf.reload` | OP | Hot-reloads `leaf-global.yml` and Gale configs asynchronously. |
+| `version` | `ver` | `leaf.command.leaf.version` | Everyone | Displays the server version string (delegates to `/version`). Also requires `bukkit.command.version`. |
+| `mspt` | — | `leaf.command.leaf.mspt` | Everyone | Displays milliseconds-per-tick statistics for the server and each world. |
+
+---
+
+### `/leaf reload`
+
+```
+/leaf reload
+```
+
+Reloads both the Gale configs and `config/leaf-global.yml` without a server restart. The reload runs on an async I/O thread; a broadcast message is sent to all operators when it completes.
+
+<Note>
+  The reload runs asynchronously. Changes that touch runtime state initialized at boot (such as thread pools for async pathfinding or parallel world ticking) require a **full server restart** to take effect. The `OptimizeNonFlushPacketSending` network option also explicitly requires a restart.
+</Note>
+
+**What is reloaded:**
+
+- All config modules under `org.dreeam.leaf.config.modules` — gameplay tweaks, entity settings, network options, misc options, and more.
+- Gale global config (`config/gale-global.yml`) and Gale world-defaults config (`config/gale-world-defaults.yml`).
+
+**What is NOT reloaded (requires restart):**
+
+| Option | Reason |
+|---|---|
+| `async.parallel-world-ticking.enabled` | Thread pool is started at server boot; cannot be restarted at runtime. |
+| `async.async-pathfinding.enabled` | Pathfinding thread pool is initialized once via `AsyncPathProcessor.init()`. |
+| `network.OptimizeNonFlushPacketSending` | Netty pipeline is wired at connection time; noted explicitly in config comments. |
+
+---
+
+### `/leaf version`
+
+```
+/leaf version
+/leaf ver
+```
+
+Delegates directly to the standard Bukkit `/version` command, printing the full server version string. The alias `ver` is also accepted.
+
+Example output:
+
+```text
+This server is running Leaf version git-Leaf-<build> (MC: 1.21.11) (Implementing API version 1.21.11-R0.1-SNAPSHOT)
+```
+
+---
+
+### `/leaf mspt`
+
+```
+/leaf mspt [compact]
+```
+
+Displays milliseconds-per-tick (MSPT) statistics broken down by time window and world.
+
+<Note>
+  This command is only available when **parallel world ticking** (`async.parallel-world-ticking.enabled: true`) is enabled in `config/leaf-global.yml`. Without it, the command prints an error and exits.
+</Note>
+
+**Normal output** shows:
+
+- **Server tick times** — overall server averages for the last 5 s, 10 s, and 60 s.
+- **World-specific tick times** — the same three windows for every loaded world.
+
+Each row is formatted as `avg / min / max` in milliseconds and colour-coded:
+
+| Colour | Threshold | Meaning |
+|---|---|---|
+| Aqua | < 20 ms | Excellent — plenty of headroom |
+| Green | 20–29 ms | Good |
+| Gold | 30–39 ms | Moderate load |
+| Yellow | 40–49 ms | High load, approaching limit |
+| Red | ≥ 50 ms | Over budget — TPS will drop below 20 |
+
+**Compact mode** (`/leaf mspt compact`) prints one line per dimension using only the 5 s window, useful for quick checks in scripts or chat macros.
+
+---
+
+## Inherited Paper / Bukkit commands
+
+Leaf inherits every command that Paper and Bukkit provide. The most useful ones for performance work are:
+
+| Command | Description |
+|---|---|
+| `/version` | Print the full server and API version. |
+| `/paper` | Paper administrative commands (reload, entity, etc.). |
+| `/tps` | Display current 1 m / 5 m / 15 m TPS averages (plus 5 s when `misc.including-5s-in-get-tps` is enabled). |
+| `/gc` | Hint the JVM to run garbage collection and print memory usage. |
+| `/timings` | Enable/disable the built-in timings profiler (deprecated in favour of Spark). |
+| `/spark` | Spark profiler commands — available if the Spark plugin or bundled Spark is active. |
